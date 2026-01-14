@@ -12,7 +12,7 @@ The engine has two execution paths:
 2. **AST Walking** (fallback) - Direct recursive evaluation for functions with `with`/`eval`
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Input
         JS[/"JavaScript Source"/]
     end
