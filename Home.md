@@ -15,6 +15,7 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 | [Generators & Async](Generators-and-Async) | How generators, async functions, and async generators work |
 | [Performance Patterns](Performance-Patterns) | Object pooling, fast/slow path split, caching |
 | [Debugging](Debugging) | Logger assertions, pool guards, AST-free execution checks |
+| [Testing](Testing) | IR plan logging, AST node access, cache verification, test helpers |
 
 ---
 
