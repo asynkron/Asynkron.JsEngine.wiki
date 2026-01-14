@@ -39,6 +39,7 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 
 | Topic | Description |
 |-------|-------------|
+| [Error Signaling](Error-Signaling) | ThrowSignal vs CompletionSignal, control flow patterns |
 | [Proxy & Reflect](Proxy-and-Reflect) | 13 trap handlers, revocable proxies, Reflect operations |
 | [RegExp Implementation](RegExp-Implementation) | JS-to-.NET pattern translation, Unicode mode, surrogate handling |
 | [Symbol System](Symbol-System) | JsSymbol vs Symbol atoms, global registry, well-known symbols |
