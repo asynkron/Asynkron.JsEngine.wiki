@@ -20,6 +20,7 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 
 | Topic | Description |
 |-------|-------------|
+| [Execution Tiers](Execution-Tiers) | AST, IR, and planned expression bytecode/IL |
 | [IR Execution](IR-Execution) | Instruction types, dispatch table, ExecutionPlanRunner |
 | [Generators & Async](Generators-and-Async) | How generators, async functions, and async generators work |
 | [Promise & Microtasks](Promise-and-Microtasks) | Promise states, microtask queue, await handling |
