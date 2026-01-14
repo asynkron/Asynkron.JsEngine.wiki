@@ -23,6 +23,8 @@ pie title Implementation Status
 | Map/Set/WeakMap/WeakSet | 40 | 40 | 100% |
 | RegExp | 33 | 33 | 100% |
 | TypedArray/ArrayBuffer/DataView | 90 | 90 | 100% |
+| SharedArrayBuffer | 8 | 8 | 100% |
+| Atomics | 13 | 10 | 77% |
 | Function | 8 | 8 | 100% |
 | Boolean | 4 | 4 | 100% |
 | Symbol | 23 | 23 | 100% |
@@ -32,6 +34,16 @@ pie title Implementation Status
 | JSON | 2 | 1.5 | 75% |
 | Global Functions | 12 | 12 | 100% |
 | Console | 18 | 5 | 28% |
+| Intl | ~50 | ~40 | 80% |
+| Iterator | 15 | 15 | 100% |
+| AsyncIterator | 15 | 0 | 0% |
+| Generator | 3 | 0 | 0% |
+| AsyncGenerator | 3 | 3 | 100% |
+| DisposableStack | 8 | 8 | 100% |
+| AsyncDisposableStack | 8 | 8 | 100% |
+| FinalizationRegistry | 3 | 0 | 0% |
+| WeakRef | 2 | 1 | 50% |
+| ShadowRealm | 3 | 0 | 0% |
 
 ---
 
@@ -105,6 +117,56 @@ pie title Implementation Status
 | Global Functions | [[StdLib-Global-Console]] | 100% |
 | Console | [[StdLib-Global-Console]] | 28% |
 
+### Concurrency
+
+| Type | Page | Status |
+|------|------|--------|
+| SharedArrayBuffer | [[StdLib-Atomics-SharedArrayBuffer]] | 100% |
+| Atomics | [[StdLib-Atomics-SharedArrayBuffer]] | 77% |
+
+### Internationalization
+
+| Type | Page | Status |
+|------|------|--------|
+| Intl.Locale | [[StdLib-Intl]] | 100% |
+| Intl.Collator | [[StdLib-Intl]] | 100% |
+| Intl.DateTimeFormat | [[StdLib-Intl]] | 100% |
+| Intl.NumberFormat | [[StdLib-Intl]] | 100% |
+| Intl.RelativeTimeFormat | [[StdLib-Intl]] | Basic |
+| Intl.DisplayNames | [[StdLib-Intl]] | 100% |
+| Intl.PluralRules | [[StdLib-Intl]] | 0% |
+| Intl.ListFormat | [[StdLib-Intl]] | 0% |
+| Intl.Segmenter | [[StdLib-Intl]] | 0% |
+
+### Generators and Iterators
+
+| Type | Page | Status |
+|------|------|--------|
+| Generator | [[StdLib-Generators-Iterators]] | 0% (stubs) |
+| GeneratorFunction | [[StdLib-Generators-Iterators]] | 0% |
+| AsyncGenerator | [[StdLib-Generators-Iterators]] | 100% |
+| AsyncGeneratorFunction | [[StdLib-Generators-Iterators]] | 0% |
+| AsyncFunction | [[StdLib-Generators-Iterators]] | 100% |
+| Iterator | [[StdLib-Generators-Iterators]] | 100% |
+| AsyncIterator | [[StdLib-Generators-Iterators]] | 0% |
+
+### Resource Management
+
+| Type | Page | Status |
+|------|------|--------|
+| DisposableStack | [[StdLib-Disposable-WeakRef]] | 100% |
+| AsyncDisposableStack | [[StdLib-Disposable-WeakRef]] | 100% |
+| FinalizationRegistry | [[StdLib-Disposable-WeakRef]] | 0% |
+| WeakRef | [[StdLib-Disposable-WeakRef]] | 50% |
+
+### Platform APIs
+
+| Type | Page | Status |
+|------|------|--------|
+| setTimeout/setInterval | [[StdLib-Browser-ShadowRealm]] | 100% |
+| localStorage | [[StdLib-Browser-ShadowRealm]] | 100% |
+| ShadowRealm | [[StdLib-Browser-ShadowRealm]] | 0% |
+
 ---
 
 ## Known Gaps
@@ -125,6 +187,17 @@ pie title Implementation Status
 | Console timing | Not Implemented | time/timeEnd/timeLog |
 | Console grouping | Not Implemented | group/groupEnd |
 | Console utilities | Not Implemented | assert/count/dir/table |
+| Atomics.wait blocking | Limited | Returns immediately, no true blocking |
+| Atomics.notify | Limited | Always returns 0 (no waiter queue) |
+| Generator.prototype methods | Stubs | next/return/throw throw NotImplementedException |
+| GeneratorFunction constructor | Not Implemented | Cannot create generators from strings |
+| AsyncIterator helpers | Not Implemented | map/filter/take/etc. for async |
+| Intl.PluralRules | Not Implemented | Plural category selection |
+| Intl.ListFormat | Not Implemented | List formatting |
+| Intl.Segmenter | Not Implemented | Text segmentation |
+| FinalizationRegistry | Not Implemented | GC cleanup callbacks |
+| WeakRef | Simplified | Not true weak reference |
+| ShadowRealm | Not Implemented | Isolated execution contexts |
 
 ---
 
