@@ -26,6 +26,7 @@ flowchart TB
 ```
 
 ```mermaid    
+flowchart TB
     subgraph AsyncFunc["Async Function"]
         AF1((Call)) --> AF2[/"Promise"/]
         AF2 --> AF3((Execute))
@@ -37,7 +38,8 @@ flowchart TB
     end
 ```
 
-```mermaid    
+```mermaid 
+flowchart TB   
     subgraph AsyncGen["Async Generator"]
         AG1((Call)) --> AG2[/"AsyncIterator"/]
         AG2 --> AG3((".next()"))
