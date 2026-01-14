@@ -6,13 +6,31 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 
 ## Quick Links
 
+### Core Concepts
+
 | Topic | Description |
 |-------|-------------|
 | [Architecture Overview](Architecture-Overview) | Execution model, AST vs IR, function variants |
 | [JsValue System](JsValue-System) | Value representation and the evaluator overload pattern |
 | [JsEnvironment & Slots](JsEnvironment-and-Slots) | Variable storage: named, slot, and flat slot access |
+| [JsObject & Properties](JsObject-and-Properties) | Property descriptors, prototype chains, extensibility |
+| [Scope Analysis](Scope-Analysis) | Hoisting, TDZ, slot assignment, closure capture |
+
+### Execution
+
+| Topic | Description |
+|-------|-------------|
 | [IR Execution](IR-Execution) | Instruction types, dispatch table, ExecutionPlanRunner |
 | [Generators & Async](Generators-and-Async) | How generators, async functions, and async generators work |
+| [Promise & Microtasks](Promise-and-Microtasks) | Promise states, microtask queue, await handling |
+| [ES Modules](ES-Modules) | Import/export, module loading, live bindings |
+
+### Integration & Development
+
+| Topic | Description |
+|-------|-------------|
+| [Host Integration API](Host-Integration-API) | Embedding guide: SetGlobalValue, module loaders, .NET/JS bridging |
+| [Standard Library Architecture](Standard-Library-Architecture) | Attribute-based prototypes, constructor patterns |
 | [Performance Patterns](Performance-Patterns) | Object pooling, fast/slow path split, caching |
 | [Debugging](Debugging) | Logger assertions, pool guards, AST-free execution checks |
 | [Testing](Testing) | IR plan logging, AST node access, cache verification, test helpers |
