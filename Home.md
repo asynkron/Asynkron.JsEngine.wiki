@@ -26,6 +26,24 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 | [Promise & Microtasks](Promise-and-Microtasks) | Promise states, microtask queue, await handling |
 | [ES Modules](ES-Modules) | Import/export, module loading, live bindings |
 
+### Standard Library Reference
+
+| Type | Page | Status |
+|------|------|--------|
+| **[Full Index](Standard-Library-Index)** | All types overview | ~95% |
+| [Object](StdLib-Object) | keys, values, assign, freeze, etc. | 100% |
+| [Array](StdLib-Array) | map, filter, reduce, sort, etc. | 100% |
+| [String](StdLib-String) | split, replace, trim, pad, etc. | 100% |
+| [Number / Math](StdLib-Number-Math) | parseInt, isNaN, sin, cos, etc. | 100% |
+| [Date](StdLib-Date) | getTime, setMonth, toISOString, etc. | 100% |
+| [Promise](StdLib-Promise) | then, catch, all, race, etc. | 100% |
+| [Map / Set](StdLib-Map-Set) | get, set, has, delete, etc. | 100% |
+| [RegExp](StdLib-RegExp) | exec, test, match, replace, etc. | 100% |
+| [TypedArray](StdLib-TypedArray) | Int8Array, Float64Array, DataView, etc. | 100% |
+| [Function / Error / JSON](StdLib-Function-Error-JSON) | call, bind, parse, stringify, etc. | 75-100% |
+| [Reflect / Proxy](StdLib-Reflect-Proxy) | get, set, has, traps, etc. | 69-100% |
+| [Global / Console](StdLib-Global-Console) | eval, parseInt, log, error, etc. | 28-100% |
+
 ### Integration & Development
 
 | Topic | Description |
@@ -307,6 +325,6 @@ Scripts in `scripts/`:
 ## ECMAScript Compliance
 
 - **Language features**: 100% Test262 compliant
-- **Built-ins**: ~50% complete (Object, Array, Promise, Math, Date, JSON, RegExp, etc.)
+- **Built-ins**: ~95% complete (see [Standard Library Index](Standard-Library-Index))
 
 See: [Test262 README](tests/Asynkron.JsEngine.Tests.Test262/README.md)
