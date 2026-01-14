@@ -1,1 +1,269 @@
-Welcome to the Asynkron.JsEngine wiki!
+# Asynkron.JsEngine Wiki
+
+A lightweight JavaScript interpreter written in C# with an IR-based execution model.
+
+---
+
+## Quick Links
+
+| Topic | Description |
+|-------|-------------|
+| [Architecture Overview](Architecture-Overview) | Execution model, AST vs IR, function variants |
+| [JsValue System](JsValue-System) | Value representation and the evaluator overload pattern |
+| [JsEnvironment & Slots](JsEnvironment-and-Slots) | Variable storage: named, slot, and flat slot access |
+| [IR Execution](IR-Execution) | Instruction types, dispatch table, ExecutionPlanRunner |
+| [Generators & Async](Generators-and-Async) | How generators, async functions, and async generators work |
+| [Performance Patterns](Performance-Patterns) | Object pooling, fast/slow path split, caching |
+| [Debugging](Debugging) | Logger assertions, pool guards, AST-free execution checks |
+
+---
+
+## Core Concepts
+
+### Execution Model
+
+The engine has two execution paths:
+
+1. **IR Execution** (primary) - AST is lowered to a flat instruction sequence with explicit jumps
+2. **AST Walking** (fallback) - Direct recursive evaluation for `with`/`eval` functions
+
+```
+JavaScript Source
+       |
+   [Parser] -> AST
+       |
+   +-------------------------------------+
+   |  IR-first: ExecutionPlanBuilder    |
+   |  Fallback: AST Walking              |
+   +-------------------------------------+
+       |
+   JsValue result
+```
+
+### Key Types
+
+| Type | Location | Purpose |
+|------|----------|---------|
+| `JsValue` | `JsValue.cs` | Tagged union for JS values (undefined, null, bool, number, string, symbol, object) |
+| `JsEnvironment` | `JsEnvironment.cs` | Lexical scope with variable slots |
+| `ExecutionPlan` | `Execution/ExecutionPlan.cs` | Lowered IR for a function/script |
+| `ExecutionInstruction` | `Execution/Instructions/` | Base for all IR instructions |
+| `ExecutionPlanRunner` | `TypedAstEvaluator.ExecutionPlanRunner.cs` | The IR interpreter |
+| `EvaluationContext` | `EvaluationContext.cs` | Per-execution state (realm, signals, cancellation) |
+
+---
+
+## Variable Access (Three Levels)
+
+From slowest to fastest:
+
+| Level | Mechanism | Use Case |
+|-------|-----------|----------|
+| **Named** | Walk scope chain, linear scan by Symbol | `eval`, `with`, unoptimized |
+| **Slot** | Direct index into scope's slot array | Known scope, `JsVariable` |
+| **Flat Slot** | Single flat array across all scopes | IR hot paths, O(1) regardless of depth |
+
+See: [JsEnvironment & Slots](JsEnvironment-and-Slots)
+
+---
+
+## IR System
+
+### Lowering Pipeline
+
+```
+AST:                          IR:
+if (x) {                      0: Branch(x, then=1, else=3)
+  a();                        1: Statement(a())
+} else {                      2: Jump(4)
+  b();                        3: Statement(b())
+}                             4: ...
+```
+
+### Emitters
+
+Located in `Execution/Emitters/`:
+
+| Emitter | Handles |
+|---------|---------|
+| `LoopEmitter` | for/while/do-while |
+| `ForOfEmitter` | for-of/for-in iteration |
+| `TryEmitter` | try/catch/finally |
+| `SwitchEmitter` | switch statements |
+| `YieldEmitter` | yield/yield* |
+| `BlockEmitter` | block scopes |
+
+### Dispatch Table
+
+Handlers indexed by `InstructionKind` enum for O(1) dispatch:
+
+```csharp
+private static readonly InstructionHandler[] _dispatchTable = new InstructionHandler[43];
+```
+
+See: [IR Execution](IR-Execution)
+
+---
+
+## Function Variants
+
+| Type | File | Description |
+|------|------|-------------|
+| **Sync** | `SyncFunctionInvoker.cs` | Normal functions, uses IR with AST fallback |
+| **Generator** | `SyncGeneratorInvoker.cs` | Pause/resume via `yield`, returns iterator |
+| **Async** | `AsyncFunctionInvoker.cs` | Reuses generator IR, driven internally |
+| **Async Generator** | `AsyncGeneratorInvoker.cs` | Iterator where `.next()` returns Promise |
+
+### Generator Mechanics
+
+- `YieldInstruction` pauses execution, returns `{ value, done: false }`
+- `StoreResumeValue` handles `.next(value)`, `.return()`, `.throw()`
+- `YieldStarInstruction` delegates to inner iterator
+
+### Async Mechanics
+
+- `await` on unresolved promise sets `IsPendingAwait`
+- `HandlePendingStep` attaches `.then()` handlers
+- Callbacks resume via `DriveToCompletion()`
+
+See: [Generators & Async](Generators-and-Async)
+
+---
+
+## Performance Patterns
+
+### Object Pooling
+
+Pooled types (implement `IRentable`):
+- `JsEnvironment` - execution scopes
+- `IteratorDriverState` - for-of loop state
+- `ForInDriverState` - for-in loop state
+- Various enumerators
+
+### Fast/Slow Path Split
+
+Hot handlers use inlined fast path + non-inlined slow path:
+
+```csharp
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static InstructionResult HandleIncrementSlot(...)
+{
+    if (flatSlotId >= 0 && _flatSlots is not null)
+        return FastPath(...);  // inline
+
+    return HandleIncrementSlotSlow(...);  // no-inline
+}
+```
+
+### Completion Signals
+
+Control flow modeled as typed signals (not exceptions):
+- `ReturnCompletionSignal`
+- `ThrowFlowCompletionSignal`
+- `BreakCompletionSignal` / `ContinueCompletionSignal`
+- `YieldCompletionSignal`
+- `PendingAwaitCompletionSignal`
+
+See: [Performance Patterns](Performance-Patterns)
+
+---
+
+## Debugging
+
+### Pool Debug Invariants
+
+Two-tier system to catch pooling bugs:
+
+| Tier | File | Scope |
+|------|------|-------|
+| `PoolDebug` | `PoolDebug.cs` | DEBUG-only, zero RELEASE overhead |
+| `PoolGuard` | `PoolGuard.cs` | Runtime, env var `JSENGINE_DEBUG_POOL_GUARDS=true` |
+
+### AST-Free Execution Assertion
+
+```csharp
+#if DEBUG
+EvaluationContext.AssertNoAstEvaluation = true;
+// Throws if IR execution falls back to AST
+#endif
+```
+
+### Realm Logger
+
+Use `FakeLogger` with `DebugMode = true` to capture slot hits/misses.
+
+See: [Debugging](Debugging)
+
+---
+
+## Comparisons
+
+### vs Jint
+
+| Aspect | Jint | JsEngine |
+|--------|------|----------|
+| ExecutionContext | Immutable struct | Sealed class |
+| Promise/Async | Sync blocking | Microtask queue (spec-compliant) |
+| Property Storage | HybridDictionary | Standard Dictionary |
+| Control Flow | Exceptions | Completion Signals |
+| Generators | AST replay | IR with pause/resume |
+
+See: [Jint vs JsEngine Comparison](docs/jint-vs-jsengine-comparison.md)
+
+---
+
+## Development
+
+### Build & Test
+
+```bash
+dotnet build
+dotnet test tests/Asynkron.JsEngine.Tests
+```
+
+### Pre-PR Checklist
+
+1. `roslynator fix src/Asynkron.JsEngine`
+2. `dotnet test tests/Asynkron.JsEngine.Tests` (all pass)
+3. `quickdup --path src/Asynkron.JsEngine --ext .cs` (no new duplications)
+4. `dotnet format src/Asynkron.JsEngine`
+
+### Profiling
+
+Scripts in `scripts/`:
+- `profile.sh` - CPU profiling with dotnet-trace
+- Heap and exception profiling available
+
+---
+
+## Documentation Index
+
+### Agent How-To Guides
+
+| Guide | Description |
+|-------|-------------|
+| [Architecture](agents/how-to-architecture.md) | Full execution model deep-dive |
+| [JsValue Usage](agents/how-to-jsvalue-usage.md) | Evaluator overload pattern |
+| [Debugging](agents/how-to-debugging.md) | Logger assertions, pool guards |
+| [Coding Standards](agents/how-to-coding-standards.md) | InvariantCulture, style rules |
+| [Development Rules](agents/how-to-development-rules.md) | Thread safety, timeouts |
+| [Build & Test](agents/how-to-build-and-test.md) | Commands, demos |
+| [Profiling](agents/how-to-profiling.md) | CPU/memory profiling |
+| [Test Bombs](agents/how-to-test-bombs.md) | Systematic debugging methodology |
+| [Layered Tests](agents/how-to-layered-tests.md) | Stage-by-stage verification |
+
+### Docs Folder
+
+| Doc | Description |
+|-----|-------------|
+| [Jint Comparison](docs/jint-vs-jsengine-comparison.md) | Architectural trade-offs |
+| [Instruction Size Audit](docs/INSTRUCTION_SIZE_AUDIT.md) | IR instruction optimization |
+
+---
+
+## ECMAScript Compliance
+
+- **Language features**: 100% Test262 compliant
+- **Built-ins**: ~50% complete (Object, Array, Promise, Math, Date, JSON, RegExp, etc.)
+
+See: [Test262 README](tests/Asynkron.JsEngine.Tests.Test262/README.md)
