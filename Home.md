@@ -46,6 +46,9 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 | [Symbol System](Symbol-System) | JsSymbol vs Symbol atoms, global registry, well-known symbols |
 | [Temporal API](Temporal-API) | TC39 Temporal proposal, nanosecond precision, timezone support |
 | [Pooling Deep Dive](Pooling-Deep-Dive) | BucketedArrayPool, IsCaptured pattern, lock-free algorithms |
+| [BigInt Implementation](BigInt-Implementation) | Arbitrary precision integers, BigInteger wrapper, typed arrays |
+| [WeakCollections](WeakCollections) | WeakMap, WeakSet, WeakRef - ConditionalWeakTable-based weak refs |
+| [Iterator Protocol](Iterator-Protocol) | Iterators, for-of lowering, TC39 iterator helpers |
 
 ---
 
