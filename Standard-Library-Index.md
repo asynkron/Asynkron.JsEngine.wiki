@@ -245,3 +245,25 @@ See [[Standard-Library-Architecture]] for details on:
 - Constructor patterns
 - Host function integration
 - Species pattern support
+
+See [[Source-Generator-Architecture]] for details on:
+- How `stdlib-compat.json` defines expected ECMAScript methods
+- How `PrototypeSourceGenerator` auto-generates `NotImplementedException` stubs
+- How to verify what's truly implemented vs. auto-stubbed
+
+### Verifying Implementation Status
+
+Methods can be in one of three states:
+
+| State | Meaning | How to Identify |
+|-------|---------|-----------------|
+| **Implemented** | Full working implementation | Has `[JsHostMethod]` attribute in C# source |
+| **Stubbed** | Exists but throws `NotImplementedException` | Only in generated `.g.cs` files, not in source |
+| **Missing** | Not in JSON, not expected by spec | Neither in source nor generated |
+
+To check the generated stubs:
+```bash
+# Build and look for NotImplementedException in generated files
+dotnet build
+grep -r "NotImplementedException" obj/*/generated/
+```

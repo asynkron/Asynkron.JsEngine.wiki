@@ -50,6 +50,7 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 |-------|-------------|
 | [Host Integration API](Host-Integration-API) | Embedding guide: SetGlobalValue, module loaders, .NET/JS bridging |
 | [Standard Library Architecture](Standard-Library-Architecture) | Attribute-based prototypes, constructor patterns |
+| [Source Generator Architecture](Source-Generator-Architecture) | PrototypeSourceGenerator, stdlib-compat.json, automatic stubs |
 | [Performance Patterns](Performance-Patterns) | Object pooling, fast/slow path split, caching |
 | [Debugging](Debugging) | Logger assertions, pool guards, AST-free execution checks |
 | [Testing](Testing) | IR plan logging, AST node access, cache verification, test helpers |
