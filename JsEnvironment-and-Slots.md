@@ -12,6 +12,30 @@ JsEnvironment is the core lexical scope representation with three access pattern
 | **Slot** | Direct index into scope's slot array | O(1) within known scope | Known scope, `JsVariable` |
 | **Flat Slot** | Single flat array across all scopes | O(1) regardless of depth | IR hot paths |
 
+```mermaid
+flowchart TB
+    subgraph Named["Level 1: Named Access (Slowest)"]
+        N1((Global)) --> N2((Outer))
+        N2 --> N3((Inner))
+        N3 -.->|"lookup 'x'"| N2
+        N2 -.->|"not found"| N1
+    end
+    
+    subgraph Slot["Level 2: Slot Access"]
+        S1["env.slots[0]"] 
+        S2["env.slots[1]"]
+        S3["env.slots[2]"]
+    end
+    
+    subgraph Flat["Level 3: Flat Slot (Fastest)"]
+        F["flatSlots[flatId]"]
+    end
+    
+    Named -->|"O(n)"| Result((Value))
+    Slot -->|"O(1)"| Result
+    Flat -->|"O(1)"| Result
+```
+
 ---
 
 ## JsEnvironment Structure
@@ -162,6 +186,36 @@ internal readonly struct JsVariable(JsEnvironment environment, int slotIndex)
 ## Level 3: Flat Slot Access (Fastest)
 
 **IR-only optimization.** All variables across all scopes are assigned to a single flat array.
+
+```mermaid
+flowchart LR
+    subgraph Scopes["Nested Scopes"]
+        direction TB
+        Global["Global<br/>scopeId: 0"]
+        Func["Function<br/>scopeId: 1"]
+        Block["Block<br/>scopeId: 2"]
+        Global --> Func
+        Func --> Block
+    end
+    
+    subgraph Mapping["Flat Slot Mapping"]
+        direction TB
+        M1["(0, 0) -> 0"]
+        M2["(1, 0) -> 1"]
+        M3["(1, 1) -> 2"]
+        M4["(2, 0) -> 3"]
+    end
+    
+    subgraph FlatArray["Flat Slots Array"]
+        F0["[0] x"]
+        F1["[1] a"]
+        F2["[2] b"]
+        F3["[3] i"]
+    end
+    
+    Scopes --> Mapping
+    Mapping --> FlatArray
+```
 
 ### Structure
 

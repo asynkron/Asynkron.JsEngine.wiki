@@ -12,6 +12,40 @@ How generators, async functions, and async generators work in Asynkron.JsEngine.
 | **Async Function** | `async function` | Promise | N/A - uses await |
 | **Async Generator** | `async function*` | Async iterator with `.next()` returning Promise | `yield` produces Promises |
 
+```mermaid
+flowchart TB
+    subgraph SyncGen["Sync Generator"]
+        SG1((Call)) --> SG2[/"Iterator"/]
+        SG2 --> SG3((".next()"))
+        SG3 --> SG4((Execute))
+        SG4 --> SG5{yield?}
+        SG5 -->|Yes| SG6[/"{value, done:false}"/]
+        SG5 -->|No/return| SG7[/"{value, done:true}"/]
+        SG6 -.-> SG3
+    end
+    
+    subgraph AsyncFunc["Async Function"]
+        AF1((Call)) --> AF2[/"Promise"/]
+        AF2 --> AF3((Execute))
+        AF3 --> AF4{await?}
+        AF4 -->|resolved| AF3
+        AF4 -->|pending| AF5((Suspend))
+        AF5 -.->|.then| AF3
+        AF3 --> AF6((resolve/reject))
+    end
+    
+    subgraph AsyncGen["Async Generator"]
+        AG1((Call)) --> AG2[/"AsyncIterator"/]
+        AG2 --> AG3((".next()"))
+        AG3 --> AG4[/"Promise"/]
+        AG4 --> AG5((Execute))
+        AG5 --> AG6{yield/await?}
+        AG6 -->|yield| AG7((resolve Promise))
+        AG6 -->|await pending| AG8((Suspend))
+        AG8 -.-> AG5
+    end
+```
+
 ---
 
 ## Sync Generators
@@ -232,6 +266,26 @@ private void DriveToCompletion(
 ## Await Handling
 
 **File:** `Execution/AwaitScheduler.cs`
+
+```mermaid
+flowchart TB
+    Await["await expr"] --> Check{Is Promise?}
+    Check -->|No| Pass["Pass through value"]
+    Check -->|Yes| Settled{Already settled?}
+    
+    Settled -->|Yes| Extract["Extract value"]
+    Settled -->|No| Drain["Drain microtasks"]
+    Drain --> Recheck{Settled now?}
+    
+    Recheck -->|Yes| Extract
+    Recheck -->|No| Attach["Attach .then()"]
+    Attach --> Suspend["Suspend execution"]
+    Suspend -.->|"callback"| Resume["Resume with value"]
+    
+    Extract --> Continue["Continue execution"]
+    Pass --> Continue
+    Resume --> Continue
+```
 
 ### TryAwaitPromiseSync (Synchronous Path)
 

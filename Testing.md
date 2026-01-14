@@ -162,6 +162,25 @@ Enables:
 
 Utilities for parsing and traversing typed ASTs.
 
+```mermaid
+flowchart TB
+    subgraph Traversal["AST Traversal"]
+        Root((Program)) --> F1((FunctionDecl))
+        F1 --> Block((BlockStmt))
+        Block --> For((ForStmt))
+        For --> Body((Body))
+        Body --> If((IfStmt))
+    end
+    
+    subgraph Helpers["AstTestHelpers"]
+        FindFirst["FindFirst&lt;T&gt;()"]
+        Walk["Walk()"]
+        Parse["ParseAndAnalyze()"]
+    end
+    
+    Helpers --> Traversal
+```
+
 #### Parse and Analyze
 
 ```csharp

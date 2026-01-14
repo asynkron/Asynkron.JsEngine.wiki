@@ -35,6 +35,33 @@ public readonly struct JsValue : IEquatable<JsValue>
 
 10 distinct JavaScript value types:
 
+```mermaid
+flowchart TB
+    subgraph Primitives["Primitives (no ObjectValue)"]
+        Undefined((Undefined))
+        Null((Null))
+        Boolean((Boolean))
+        Number((Number))
+    end
+    
+    subgraph HeapValues["Heap Values (use ObjectValue)"]
+        BigInt((BigInt))
+        String((String))
+        Symbol((Symbol))
+        Object((Object))
+    end
+    
+    subgraph Internal["Internal Sentinels"]
+        Unit((Unit))
+        Uninitialized((Uninitialized))
+    end
+    
+    JsValue[/"JsValue struct<br/>24 bytes"/]
+    JsValue --> Primitives
+    JsValue --> HeapValues
+    JsValue --> Internal
+```
+
 ```csharp
 public enum JsValueKind
 {

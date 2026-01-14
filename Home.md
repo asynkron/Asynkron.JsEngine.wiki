@@ -28,17 +28,16 @@ The engine has two execution paths:
 1. **IR Execution** (primary) - AST is lowered to a flat instruction sequence with explicit jumps
 2. **AST Walking** (fallback) - Direct recursive evaluation for `with`/`eval` functions
 
-```
-JavaScript Source
-       |
-   [Parser] -> AST
-       |
-   +-------------------------------------+
-   |  IR-first: ExecutionPlanBuilder    |
-   |  Fallback: AST Walking              |
-   +-------------------------------------+
-       |
-   JsValue result
+```mermaid
+flowchart LR
+    JS[/"JS Source"/] --> Parser((Parser))
+    Parser --> AST((AST))
+    AST --> Analysis((Scope Analysis))
+    Analysis --> Decision{with/eval?}
+    Decision -->|No| IR[["IR Execution"]]
+    Decision -->|Yes| Walk[["AST Walking"]]
+    IR --> Result[/"JsValue"/]
+    Walk --> Result
 ```
 
 ### Key Types
@@ -72,13 +71,23 @@ See: [JsEnvironment & Slots](JsEnvironment-and-Slots)
 
 ### Lowering Pipeline
 
-```
-AST:                          IR:
-if (x) {                      0: Branch(x, then=1, else=3)
-  a();                        1: Statement(a())
-} else {                      2: Jump(4)
-  b();                        3: Statement(b())
-}                             4: ...
+```mermaid
+flowchart LR
+    subgraph AST["AST"]
+        IF((if)) --> C((x))
+        IF --> T((then))
+        IF --> E((else))
+    end
+    
+    subgraph IR["IR"]
+        I0["0: Branch"] --> I1["1: a()"]
+        I0 -.-> I3["3: b()"]
+        I1 --> I2["2: Jump"]
+        I2 -.-> I4["4: ..."]
+        I3 --> I4
+    end
+    
+    AST ==> IR
 ```
 
 ### Emitters

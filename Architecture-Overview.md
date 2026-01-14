@@ -11,17 +11,32 @@ The engine has two execution paths:
 1. **IR Execution** (primary) - AST is lowered to a flat instruction sequence with explicit jumps
 2. **AST Walking** (fallback) - Direct recursive evaluation for functions with `with`/`eval`
 
-```
-JavaScript Source
-       |
-   [Parser] -> AST
-       |
-   +-------------------------------------+
-   |  IR-first: ExecutionPlanBuilder    |
-   |  Fallback: AST Walking              |
-   +-------------------------------------+
-       |
-   JsValue result
+```mermaid
+flowchart TB
+    subgraph Input
+        JS[/"JavaScript Source"/]
+    end
+    
+    subgraph Parsing
+        JS --> Parser((Parser))
+        Parser --> AST[/"AST"/]
+    end
+    
+    subgraph Analysis
+        AST --> SA((Scope Analysis))
+        SA --> AAST[/"Annotated AST<br/>(slots, scopes)"/]
+    end
+    
+    subgraph Execution
+        AAST --> Decision{Has with/eval?}
+        Decision -->|No| IR[["IR Execution<br/>ExecutionPlanRunner"]]
+        Decision -->|Yes| Walk[["AST Walking<br/>Recursive Eval"]]
+    end
+    
+    subgraph Output
+        IR --> Result[/"JsValue Result"/]
+        Walk --> Result
+    end
 ```
 
 ---
@@ -115,13 +130,32 @@ if (ctx.CompletionSignal is BreakCompletionSignal { Label: null })
 
 Lowering transforms nested AST into a linear instruction stream with explicit jumps:
 
-```
-AST:                          IR:
-if (x) {                      0: Branch(x, then=1, else=3)
-  a();                        1: Statement(a())
-} else {                      2: Jump(4)
-  b();                        3: Statement(b())
-}                             4: ...
+```mermaid
+flowchart TB
+    subgraph AST["AST (nested tree)"]
+        IF((if))
+        IF --> COND((x))
+        IF --> THEN((then))
+        IF --> ELSE((else))
+        THEN --> A((a))
+        ELSE --> B((b))
+    end
+    
+    subgraph IR["IR (linear instructions)"]
+        I0["0: Branch(x, then=1, else=3)"]
+        I1["1: Statement(a())"]
+        I2["2: Jump(4)"]
+        I3["3: Statement(b())"]
+        I4["4: ..."]
+        
+        I0 --> I1
+        I0 -.->|false| I3
+        I1 --> I2
+        I2 -.->|jump| I4
+        I3 --> I4
+    end
+    
+    AST ==>|"Lowering"| IR
 ```
 
 **Emitters** handle specific AST constructs:
@@ -278,6 +312,32 @@ var loopResult = InstructionHandlers[(int)instructionKind](...);
 | **Generator** | `SyncGeneratorInvoker.cs` | Pause/resume via `yield`, returns iterator |
 | **Async** | `AsyncFunctionInvoker.cs` | Reuses generator IR, driven internally |
 | **Async Generator** | `AsyncGeneratorInvoker.cs` | Iterator where `.next()` returns Promise |
+
+```mermaid
+flowchart LR
+    subgraph Sync["Sync Function"]
+        S1((Invoke)) --> S2((Execute IR))
+        S2 --> S3((Return JsValue))
+    end
+    
+    subgraph Gen["Generator"]
+        G1((Invoke)) --> G2((Create Iterator))
+        G2 --> G3((".next()"))
+        G3 --> G4((Execute until yield))
+        G4 --> G5(("{value, done}"))
+        G5 -.->|"not done"| G3
+    end
+    
+    subgraph Async["Async Function"]
+        A1((Invoke)) --> A2((Return Promise))
+        A2 --> A3((Execute IR))
+        A3 --> A4{await?}
+        A4 -->|"resolved"| A3
+        A4 -->|"pending"| A5((Suspend))
+        A5 -.->|".then()"| A3
+        A3 --> A6((Resolve Promise))
+    end
+```
 
 ### Sync Functions
 

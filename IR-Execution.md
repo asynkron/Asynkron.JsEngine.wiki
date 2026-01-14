@@ -148,6 +148,32 @@ private static InstructionHandler[] InitializeHandlers()
 
 **File:** `Ast/TypedAstEvaluator.ExecutionPlanRunner.Loop.cs`
 
+```mermaid
+flowchart TB
+    Start((Start)) --> Fetch["Fetch instruction at PC"]
+    Fetch --> CheckJump{Kind == Jump?}
+    
+    CheckJump -->|Yes| DoJump["PC = target"]
+    DoJump --> Fetch
+    
+    CheckJump -->|No| CheckBranch{Kind == Branch?}
+    CheckBranch -->|Yes| EvalCond["Evaluate condition"]
+    EvalCond --> SetPC["PC = then/else target"]
+    SetPC --> Fetch
+    
+    CheckBranch -->|No| Dispatch["Dispatch table lookup<br/>handlers[kind]"]
+    Dispatch --> Execute["Execute handler"]
+    Execute --> CheckResult{Result?}
+    
+    CheckResult -->|Continue| NextPC["PC = instruction.Next"]
+    NextPC --> Fetch
+    
+    CheckResult -->|Return| Done((Return value))
+    
+    style CheckJump fill:#f9f,stroke:#333
+    style CheckBranch fill:#f9f,stroke:#333
+```
+
 ```csharp
 [MethodImpl(MethodImplOptions.AggressiveOptimization)]
 private JsValue ExecuteInstructionLoop(ref JsEnvironment environment, EvaluationContext context)
@@ -287,16 +313,36 @@ private static InstructionResult HandleIncrementSlot(
 
 ### Try/Catch/Finally IR
 
-```
-try { a(); }      0: EnterTry(catch=3, finally=5)
-catch (e) {       1: Statement(a())
-  b();            2: LeaveTry(6)
-}                 3: EnterCatch(e)
-finally { c(); }  4: Statement(b())
-                  5: Jump(7)
-                  6: StartFinally
-                  7: Statement(c())
-                  8: EndFinally
+```mermaid
+flowchart TB
+    subgraph Try["try block"]
+        T0["0: EnterTry(catch=3, finally=6)"]
+        T1["1: Statement(a())"]
+        T2["2: LeaveTry(6)"]
+    end
+    
+    subgraph Catch["catch block"]
+        C3["3: EnterCatch(e)"]
+        C4["4: Statement(b())"]
+        C5["5: Jump(8)"]
+    end
+    
+    subgraph Finally["finally block"]
+        F6["6: StartFinally"]
+        F7["7: Statement(c())"]
+        F8["8: EndFinally"]
+    end
+    
+    T0 --> T1
+    T1 -->|"normal"| T2
+    T1 -.->|"throw"| C3
+    T2 --> F6
+    C3 --> C4
+    C4 --> C5
+    C5 --> F8
+    F6 --> F7
+    F7 --> F8
+    F8 --> Next((Continue))
 ```
 
 ### ThrowSignal Handling
@@ -345,6 +391,21 @@ catch (ThrowSignal signal)
 ---
 
 ## Generator State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Start : Create generator
+    Start --> Executing : .next() called
+    Executing --> Suspended : yield
+    Suspended --> Executing : .next(value)
+    Suspended --> Completed : .return(value)
+    Executing --> Completed : return / end
+    Suspended --> Executing : .throw(error)
+    Completed --> [*]
+    
+    note right of Start : Never executed yet
+    note right of Suspended : Paused at yield
+```
 
 ```csharp
 enum GeneratorState

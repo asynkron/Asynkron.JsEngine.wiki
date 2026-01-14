@@ -10,6 +10,28 @@ Optimization strategies used throughout Asynkron.JsEngine.
 
 Frequently allocated objects are pooled to reduce GC pressure.
 
+```mermaid
+flowchart LR
+    subgraph Pool["Object Pool"]
+        P1[/"Available"/]
+        P2[/"Available"/]
+        P3[/"In Use"/]
+    end
+    
+    Code["Code"] -->|"Rent()"| P1
+    P1 -->|"Activate()"| InUse((In Use))
+    InUse -->|"Return()"| Reset["Reset()"]
+    Reset -->|"CAS"| Pool
+    
+    subgraph Lifecycle["Object Lifecycle"]
+        direction TB
+        L1["Rent"] --> L2["Activate"]
+        L2 --> L3["Use"]
+        L3 --> L4["Reset"]
+        L4 --> L5["Return to pool"]
+    end
+```
+
 ### Pooled Types
 
 | Type | Purpose |
@@ -72,6 +94,20 @@ In a tight loop like `for (let i = 0; i < 1000000; i++)`:
 ## Fast/Slow Path Split
 
 Hot instruction handlers are split into inlined fast paths and non-inlined slow paths:
+
+```mermaid
+flowchart TB
+    Handler["Handler Called"] --> FastCheck{Fast path<br/>conditions met?}
+    
+    FastCheck -->|Yes| FastPath["Fast Path<br/>(~30 lines, INLINED)"]
+    FastCheck -->|No| SlowPath["Slow Path<br/>(NO_INLINING)"]
+    
+    FastPath --> Result((Result))
+    SlowPath --> Result
+    
+    style FastPath fill:#9f9,stroke:#333
+    style SlowPath fill:#f99,stroke:#333
+```
 
 ```csharp
 [MethodImpl(MethodImplOptions.AggressiveInlining)]
