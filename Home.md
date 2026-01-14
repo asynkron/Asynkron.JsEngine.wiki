@@ -35,6 +35,16 @@ A lightweight JavaScript interpreter written in C# with an IR-based execution mo
 | [Debugging](Debugging) | Logger assertions, pool guards, AST-free execution checks |
 | [Testing](Testing) | IR plan logging, AST node access, cache verification, test helpers |
 
+### Advanced Topics
+
+| Topic | Description |
+|-------|-------------|
+| [Proxy & Reflect](Proxy-and-Reflect) | 13 trap handlers, revocable proxies, Reflect operations |
+| [RegExp Implementation](RegExp-Implementation) | JS-to-.NET pattern translation, Unicode mode, surrogate handling |
+| [Symbol System](Symbol-System) | JsSymbol vs Symbol atoms, global registry, well-known symbols |
+| [Temporal API](Temporal-API) | TC39 Temporal proposal, nanosecond precision, timezone support |
+| [Pooling Deep Dive](Pooling-Deep-Dive) | BucketedArrayPool, IsCaptured pattern, lock-free algorithms |
+
 ---
 
 ## Core Concepts
