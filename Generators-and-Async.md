@@ -23,7 +23,9 @@ flowchart TB
         SG5 -->|No/return| SG7[/"{value, done:true}"/]
         SG6 -.-> SG3
     end
-    
+```
+
+```mermaid    
     subgraph AsyncFunc["Async Function"]
         AF1((Call)) --> AF2[/"Promise"/]
         AF2 --> AF3((Execute))
@@ -33,7 +35,9 @@ flowchart TB
         AF5 -.->|.then| AF3
         AF3 --> AF6((resolve/reject))
     end
-    
+```
+
+```mermaid    
     subgraph AsyncGen["Async Generator"]
         AG1((Call)) --> AG2[/"AsyncIterator"/]
         AG2 --> AG3((".next()"))
