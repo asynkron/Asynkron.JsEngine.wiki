@@ -19,7 +19,7 @@ Nov 7, 2025   "How hard can it be?"
      |
      |-----> CPS for async (hard, apparently)
      |-----> Generators with state machines (harder)
-     |-----> Test262 compliance tests (80,000 ways to be wrong)
+     |-----> Test262 compliance tests (93,000 ways to be wrong)
      |
 Dec 2025     "Maybe we need to refactor a bit"
      |-----> Source generators (because typing is boring)
@@ -39,7 +39,7 @@ Jan 2026     "It actually works now"
 ### Building the Runtime
 - **[Chapter 2: CPS for Async](Journey-02-CPS-Async)** - Continuation Passing Style, or "why is async so complicated"
 - **[Chapter 3: Generators](Journey-03-Generators)** - yield, yield*, and the state machine that wouldn't die
-- **[Chapter 4: Test262](Journey-04-Test262)** - 80,000 tests to tell you you're wrong
+- **[Chapter 4: Test262](Journey-04-Test262)** - 93,000 tests to tell you you're wrong
 
 ### The Great "Let's Fix Everything"
 - **[Chapter 5: TypedAST](Journey-05-TypedAST)** - Goodbye Cons cells, hello type safety
@@ -53,6 +53,9 @@ Jan 2026     "It actually works now"
 ### The Human Side
 - **[Chapter 10: Human Moments](Journey-10-Human-Moments)** - "works" commits and other signs of sanity loss
 
+### The Meta Game
+- **[Chapter 11: Tooling](Journey-11-Tooling)** - The tools I built to build the tools
+
 ## The Numbers
 
 | What | How Much |
@@ -60,7 +63,7 @@ Jan 2026     "It actually works now"
 | Total Commits | 3,036 |
 | Time | ~2.5 months |
 | PRs | 570+ |
-| Test262 Tests | 80,000+ |
+| Test262 Tests | 93,000+ |
 | Times I Said "This Should Work" | ∞ |
 | Times It Actually Worked First Try | 3 |
 
