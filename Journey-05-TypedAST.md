@@ -1,37 +1,34 @@
-# Chapter 5: TypedAST - Moving Beyond S-Expressions
+# Chapter 5: TypedAST
 
-*November - December 2025 - The great AST migration*
+*November - December 2025 - When Cons cells stopped being cute*
 
-## The Problem with Cons Cells
+## The Problem with Cons
 
-The Lisp-style S-expression approach served well for rapid prototyping, but cracks were showing:
+The Lisp-style approach was elegant. It was also a mess to work with:
 
 ```csharp
-// Every AST operation looked like this:
-var head = ((Cons)expr).Head as Symbol;
-var args = ((Cons)((Cons)expr).Tail;
-var firstArg = ((Cons)args).Head;
-// Casting, casting everywhere...
+// What is this?
+var thing = ((Cons)expr).Head;
+var otherThing = ((Cons)((Cons)expr).Tail).Head;
+var yetAnother = ((Cons)((Cons)((Cons)expr).Tail).Tail).Head;
+
+// Car, Cdr, Cadr, Caddr, Cadddr...
+// I've made a huge mistake
 ```
 
-**Issues:**
+Everything was `object`. No type safety. No IDE autocomplete. Just casting and praying.
 
-1. **Type Safety**: Everything was `object` - no compile-time checking
-2. **Performance**: Boxing/unboxing overhead, Cons allocation
-3. **Readability**: `Car`, `Cdr`, `Cadr`, `Caddr` are cryptic
-4. **Tooling**: No IDE support for structure navigation
-5. **Optimization**: Hard to pattern-match for specialized evaluation
+When I was prototyping, it was fine. When we hit 100+ PRs, it was not fine.
 
-## The TypedAST Solution
+## The Solution
 
-Instead of generic Cons cells, use strongly-typed C# records for each AST node:
+Strongly-typed AST nodes:
 
 ```csharp
-// Before: Generic cons cells
-// (let x (+ 1 2))
+// Before: mystery box
 Cons(Symbol("let"), Cons(Symbol("x"), Cons(Cons(Symbol("+"), ...))))
 
-// After: Typed AST nodes
+// After: actual types
 public record LetDeclaration(
     string Name,
     Expression? Initializer,
@@ -55,265 +52,114 @@ var node = new LetDeclaration(
 );
 ```
 
+You can see what it is. The IDE knows what it is. The compiler catches mistakes.
+
 ## The Migration
 
-This wasn't a flag-day rewrite. It was a gradual, PR-by-PR migration spanning PRs #183-203.
+This wasn't a weekend rewrite. It was 20+ PRs spanning weeks:
 
-### Phase 1: Core Expression Nodes
+- PRs #183-203: Systematic migration from Cons to TypedAST
+- Each PR converted a set of constructs
+- Both paths ran in parallel with feature flags
+- Tests validated both implementations matched
+
+The final blow:
+
+> **Commit `e9647072`**: "Replace cons-based transformer with TypedAST"
+
+## The Evaluator Before/After
 
 ```csharp
-public abstract record Expression;
+// Before: Pattern matching on symbols
+if (head == JsSymbols.Let)
+    return EvaluateLet(cons, env);
+if (head == JsSymbols.If)
+    return EvaluateIf(cons, env);
+if (head == JsSymbols.Function)
+    return EvaluateFunction(cons, env);
 
-public record NumberLiteral(double Value) : Expression;
-public record StringLiteral(string Value) : Expression;
-public record BooleanLiteral(bool Value) : Expression;
-public record NullLiteral() : Expression;
-public record UndefinedLiteral() : Expression;
-public record Identifier(string Name) : Expression;
-
-public record BinaryExpression(
-    Expression Left,
-    BinaryOperator Op,
-    Expression Right
-) : Expression;
-
-public record UnaryExpression(
-    UnaryOperator Op,
-    Expression Operand,
-    bool Prefix
-) : Expression;
-
-public record CallExpression(
-    Expression Callee,
-    IReadOnlyList<Expression> Arguments
-) : Expression;
-
-public record MemberExpression(
-    Expression Object,
-    Expression Property,
-    bool Computed
-) : Expression;
+// After: Pattern matching on types
+switch (node)
+{
+    case LetDeclaration let:
+        return EvaluateLet(let, env);
+    case IfStatement ifStmt:
+        return EvaluateIf(ifStmt, env);
+    case FunctionDeclaration func:
+        return EvaluateFunction(func, env);
+    // Compiler warns if cases are missing!
+}
 ```
 
-### Phase 2: Statements
+The compiler became my friend instead of my enemy.
+
+## The Node Hierarchy
 
 ```csharp
-public abstract record Statement;
-
-public record BlockStatement(
-    IReadOnlyList<Statement> Body
-) : Statement;
-
-public record IfStatement(
-    Expression Test,
-    Statement Consequent,
-    Statement? Alternate
-) : Statement;
-
-public record WhileStatement(
-    Expression Test,
-    Statement Body
-) : Statement;
-
-public record ForStatement(
-    Statement? Init,
-    Expression? Test,
-    Expression? Update,
-    Statement Body
-) : Statement;
-
-public record ReturnStatement(Expression? Argument) : Statement;
-public record ThrowStatement(Expression Argument) : Statement;
-public record BreakStatement(string? Label) : Statement;
-public record ContinueStatement(string? Label) : Statement;
-```
-
-### Phase 3: Declarations and Functions
-
-```csharp
+// Base types
+public abstract record Node;
+public abstract record Expression : Node;
+public abstract record Statement : Node;
 public abstract record Declaration : Statement;
 
-public record VariableDeclaration(
-    VariableKind Kind,
-    IReadOnlyList<VariableDeclarator> Declarations
-) : Declaration;
-
-public record VariableDeclarator(
-    Pattern Id,
-    Expression? Init
-);
-
-public record FunctionDeclaration(
-    string? Name,
-    IReadOnlyList<Pattern> Params,
-    BlockStatement Body,
-    bool IsAsync,
-    bool IsGenerator
-) : Declaration;
-
-public record ClassDeclaration(
-    string? Name,
-    Expression? SuperClass,
-    ClassBody Body
-) : Declaration;
-```
-
-### Phase 4: Patterns (Destructuring)
-
-```csharp
-public abstract record Pattern;
-
-public record IdentifierPattern(string Name) : Pattern;
-
-public record ArrayPattern(
-    IReadOnlyList<Pattern?> Elements,
-    Pattern? Rest
-) : Pattern;
-
-public record ObjectPattern(
-    IReadOnlyList<PropertyPattern> Properties,
-    Pattern? Rest
-) : Pattern;
-
-public record AssignmentPattern(
-    Pattern Left,
-    Expression Right
-) : Pattern;
-```
-
-## The Commit That Changed Everything
-
-**Commit:** `e9647072`
-**Message:** "Replace cons-based transformer with TypedAST (#203)"
-
-This was the culmination - the final piece moving the transformer infrastructure to typed nodes:
-
-```csharp
-// Before: CPS transformer operated on Cons cells
-public Cons Transform(Cons asyncFunc)
-{
-    var body = Caddr(asyncFunc);
-    var transformed = TransformBody(body);
-    return Cons(Symbol("function"), ...);
-}
-
-// After: CPS transformer operates on typed nodes
-public FunctionDeclaration Transform(FunctionDeclaration asyncFunc)
-{
-    var transformedBody = TransformBody(asyncFunc.Body);
-    return asyncFunc with { Body = transformedBody, IsAsync = false };
-}
-```
-
-## Benefits Realized
-
-### 1. Compile-Time Safety
-
-```csharp
-// Compiler catches mistakes
-void Visit(Expression expr)
-{
-    switch (expr)
-    {
-        case NumberLiteral n:
-            Console.WriteLine(n.Value);
-            break;
-        case BinaryExpression b:
-            Visit(b.Left);   // Compiler knows Left is Expression
-            Visit(b.Right);
-            break;
-        // Compiler warns if cases are missing!
-    }
-}
-```
-
-### 2. Performance
-
-```csharp
-// No more boxing for common types
+// Expressions
 public record NumberLiteral(double Value) : Expression;
-// Value is stored inline, no object allocation
+public record StringLiteral(string Value) : Expression;
+public record Identifier(string Name) : Expression;
+public record BinaryExpression(...) : Expression;
+public record CallExpression(...) : Expression;
 
-// Pattern matching is fast
-if (expr is BinaryExpression { Op: BinaryOperator.Add })
-{
-    // Direct field access, no casting
-}
+// Statements
+public record BlockStatement(IReadOnlyList<Statement> Body) : Statement;
+public record IfStatement(...) : Statement;
+public record WhileStatement(...) : Statement;
+public record ForStatement(...) : Statement;
+
+// Declarations
+public record VariableDeclaration(...) : Declaration;
+public record FunctionDeclaration(...) : Declaration;
+public record ClassDeclaration(...) : Declaration;
 ```
 
-### 3. Readability
+Clean. Obvious. Maintainable.
 
-```csharp
-// Before
-var funcName = ((Symbol)Cadr(funcDecl)).Name;
-var params = CdAddr(funcDecl);
-var body = CddAddr(funcDecl);
+## What Broke
 
-// After
-var funcName = funcDecl.Name;
-var params = funcDecl.Params;
-var body = funcDecl.Body;
-```
+Nothing! That's the point of running both paths in parallel. Every test passed on both implementations before we removed the old code.
 
-### 4. Tooling
+Is parallel implementation more work? Yes. Does it prevent production disasters? Also yes.
 
-- IDE autocomplete works
-- Refactoring is safe
-- Go-to-definition works
-- Static analysis possible
+## Performance?
 
-## The Parallel Evaluators
+Slightly better, actually:
 
-During migration, both evaluation paths existed:
+- No more boxing/unboxing for every expression
+- Direct field access instead of cons cell traversal
+- Better cache locality (fewer pointer chases)
 
-```csharp
-public class Engine
-{
-    private readonly ConsEvaluator _consEval;    // Legacy path
-    private readonly TypedAstEvaluator _typedEval; // New path
+Not a huge win, but every bit helps.
 
-    public JsValue Execute(string code)
-    {
-        var ast = Parse(code);
+## The Lisp Spirit Lives On
 
-        // Feature flag to switch
-        if (_useTypedAst)
-            return _typedEval.Evaluate(ast);
-        else
-            return _consEval.Evaluate(ToConsTree(ast));
-    }
-}
-```
+We lost the Cons cells but kept the Lisp philosophy:
 
-This allowed gradual migration with safety nets.
+- Pattern matching on node types (like Lisp special forms)
+- Recursive descent evaluation
+- Environment chains for scoping
+- Closures capture their lexical environment
 
-## Related Commits
+The TypedAST is just a Lisp evaluator in a type-safe trench coat.
 
-**Commit:** `efdd6513`
-**Message:** "Replace Cons CPS and constant expression transformers (#199)"
+## Lessons
 
-The CPS transformer was one of the trickiest to migrate - it needed to preserve async semantics while operating on typed nodes.
+1. **Prototypes should be throwaway** - Cons cells were great for prototyping, bad for production
+2. **Types are documentation** - Self-documenting code is real
+3. **Parallel migration works** - Run both, compare, then switch
+4. **C# records are perfect for AST** - Immutable, pattern-matchable, concise
 
-## The S-Expression Legacy
-
-The Cons cells didn't disappear entirely. They evolved:
-
-- **Parser output**: TypedAST directly
-- **Evaluation**: TypedAST evaluator
-- **Transformations**: TypedAST → TypedAST
-- **Legacy**: Cons-based code quarantined (see Chapter 9)
-
-The Lisp DNA remained in the architecture's spirit - pattern matching, recursive descent, environment chains - but the implementation moved to modern C# idioms.
-
-## Lessons Learned
-
-1. **Gradual Migration Works**: PR-by-PR is safer than big bang
-2. **Type Systems Help**: Compile-time errors beat runtime surprises
-3. **Keep Both Paths**: Feature flags enable safe rollout
-4. **Records Are Great**: C# 9+ records are perfect for AST nodes
-5. **Naming Matters**: `Cadr` → `node.Left` is a huge readability win
+The migration took weeks. It was worth every hour.
 
 ---
 
 *Previous: [Chapter 4: Test262](Journey-04-Test262)*
-*Next: [Chapter 6: Source Generators](Journey-06-Source-Generators) - Roslyn-powered code generation*
+*Next: [Chapter 6: Source Generators](Journey-06-Source-Generators) - Making the compiler do the boring work*

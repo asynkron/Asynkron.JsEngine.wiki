@@ -1,58 +1,57 @@
 # Chapter 2: CPS for Async
 
-*November 2025 - Teaching JavaScript to wait*
+*November 2025 - "Async/await is just syntax sugar" and other lies I told myself*
 
-## The Challenge
+## The Problem
 
-JavaScript's `async/await` is syntactic sugar over Promises. But in a tree-walking interpreter, how do you pause execution mid-function and resume later?
+Okay so the basic engine worked. Functions, closures, objects, prototypes - all good. Then someone (me) decided we needed async/await support.
 
-The answer: **Continuation-Passing Style (CPS) transformation**.
+How hard can it be? It's just syntax sugar over Promises, right?
 
-## The Commits
+Wrong. So very wrong.
 
-**Commit:** `5c7eb02517`
-**Message:** "Add CPS transformer infrastructure with symbols and tests"
+The problem: in a tree-walking interpreter, how do you pause execution mid-function and resume later? The call stack is the C# call stack. You can't just... stop.
 
-**Commit:** `797aa68c`
-**Message:** "Add async/await parsing and CPS transformation"
+## Enter CPS
 
-## What is CPS?
-
-In CPS, instead of returning values, functions pass results to a continuation (callback):
+CPS stands for Continuation-Passing Style. The idea is: instead of returning values, you pass a "continuation" - a function that receives the result and does whatever comes next.
 
 ```javascript
-// Direct style
+// Normal style
 function add(a, b) {
     return a + b;
 }
 const result = add(1, 2);
+console.log(result);
 
 // CPS style
-function addCPS(a, b, cont) {
-    cont(a + b);
+function addCPS(a, b, continuation) {
+    continuation(a + b);
 }
-addCPS(1, 2, (result) => { /* use result */ });
+addCPS(1, 2, (result) => {
+    console.log(result);
+});
 ```
+
+The insight: if we transform async functions into CPS, every `await` becomes a point where we can pass control back to the event loop.
 
 ## The Transformation
 
 An async function like:
-
 ```javascript
-async function fetchData() {
-    const a = await fetch('/api/a');
-    const b = await fetch('/api/b');
+async function fetchBoth() {
+    const a = await fetch('/a');
+    const b = await fetch('/b');
     return a + b;
 }
 ```
 
-Gets transformed into something like:
-
+Gets transformed (conceptually) into:
 ```javascript
-function fetchData() {
+function fetchBoth() {
     return new Promise((resolve, reject) => {
-        fetch('/api/a').then((a) => {
-            fetch('/api/b').then((b) => {
+        fetch('/a').then((a) => {
+            fetch('/b').then((b) => {
                 resolve(a + b);
             }).catch(reject);
         }).catch(reject);
@@ -60,125 +59,100 @@ function fetchData() {
 }
 ```
 
-The CPS transformer rewrote the AST at the S-expression level, threading continuations through await points.
+Each `await` becomes a `.then()`. The transformation threads continuations through the entire function body.
 
-## Infrastructure Components
-
-### CPS Symbols
-
-New symbols for the transformed code:
-
-```csharp
-public static class CpsSymbols
-{
-    public static readonly Symbol Await = Symbol.Get("await");
-    public static readonly Symbol AsyncFunction = Symbol.Get("async-function");
-    public static readonly Symbol Continuation = Symbol.Get("continuation");
-}
-```
-
-### The Transformer
+## Implementation
 
 The CPS transformer walked the S-expression AST and rewrote async functions:
 
-1. Identify `await` expressions
-2. Split the function body at each await point
-3. Wrap each segment in a continuation
-4. Chain them via Promise `.then()`
+```csharp
+public Cons TransformAsyncFunction(Cons asyncFunc)
+{
+    // Find all await expressions
+    // Split the function at each await point
+    // Wrap each segment in a continuation
+    // Chain via Promise.then()
 
-## Supporting Infrastructure
+    // This is where I started questioning my life choices
+}
+```
 
-### PR #8: Event Queue
+The code got... complicated. Every control flow construct needed special handling:
+- `if` statements with awaits in both branches
+- loops with awaits in the body
+- try/catch with awaits in the try block AND the catch block
+- nested async functions
 
-**Commit:** `cb6c04fe`
-**Message:** "Implement event queue system using Channel<T> for promise support"
+## The Event Loop
 
-Promises need an event loop. The engine used .NET's `Channel<T>` for microtask scheduling:
+Promises need an event loop. I used .NET's `Channel<T>`:
 
 ```csharp
 public class EventQueue
 {
-    private readonly Channel<Action> _channel = Channel.CreateUnbounded<Action>();
+    private readonly Channel<Action> _channel;
 
-    public void Enqueue(Action task) => _channel.Writer.TryWrite(task);
+    public void EnqueueMicrotask(Action task)
+    {
+        _channel.Writer.TryWrite(task);
+    }
 
     public async Task DrainAsync()
     {
         while (_channel.Reader.TryRead(out var task))
-        {
             task();
-        }
     }
 }
 ```
 
-### PR #9-10: setTimeout/setInterval
+Microtasks (Promise continuations) get processed before macrotasks (setTimeout). Getting this order right took longer than I'd like to admit.
 
-**Commit:** `3f601699`
-**Message:** "Add setTimeout, setInterval, Promise support"
+## setTimeout/setInterval
 
-Timer functions required integrating with the event queue:
+Once we had the event queue, timers were straightforward:
 
 ```javascript
-// Now supported:
-setTimeout(() => console.log('delayed'), 1000);
-setInterval(() => console.log('repeated'), 500);
+setTimeout(() => console.log('later'), 1000);
+setInterval(() => console.log('again'), 500);
 ```
 
-## The First Async Tests
+These just schedule callbacks on the macrotask queue with a delay. The event loop processes them when appropriate.
+
+## Did It Work?
+
+Yes! Async/await worked. You could write:
 
 ```javascript
-// Test: async function returns promise
 async function test() {
-    return 42;
+    console.log('start');
+    await delay(100);
+    console.log('middle');
+    await delay(100);
+    console.log('end');
 }
-const p = test();
-assert(p instanceof Promise);
-
-// Test: await unwraps promise
-async function test2() {
-    const x = await Promise.resolve(1);
-    const y = await Promise.resolve(2);
-    return x + y;
-}
-test2().then(r => assert(r === 3));
 ```
 
-## Limitations of CPS
+And it would execute correctly, yielding between awaits.
 
-The CPS approach worked but had downsides:
+## But...
 
-1. **AST Explosion**: Transformed code was larger and deeper
-2. **Stack Depth**: Deep continuations could overflow
-3. **Debugging**: Transformed code was hard to trace back
+The CPS approach had problems:
 
-These limitations would eventually drive the move to IR-based execution.
+1. **Code explosion** - Transformed code was much larger
+2. **Stack depth** - Deep continuations could overflow
+3. **Debugging** - Good luck tracing through transformed code
+4. **Performance** - All that closure allocation adds up
 
-## Timeline
+It worked. But I wasn't happy with it. This would get rewritten (Chapter 7 spoiler).
 
-| Date | Milestone |
-|------|-----------|
-| Nov 2025 | CPS transformer infrastructure |
-| Nov 2025 | Async/await parsing |
-| Nov 2025 | Event queue with Channel<T> |
-| Nov 2025 | setTimeout/setInterval |
-| PR #11-15 | Async/await tests and fixes |
+## Lessons Learned
 
-## What Worked
-
-- Full async/await support
-- Promise integration with .NET Task system
-- Proper microtask scheduling
-
-## What Would Change
-
-The CPS transformer would eventually be replaced by:
-1. TypedAST evaluation with explicit continuation state
-2. IR-based execution with suspend/resume semantics
-
-But CPS proved the concept and shipped a working async implementation.
+- Async is not "just syntax sugar" - it fundamentally changes execution flow
+- CPS is powerful but has costs
+- The ECMAScript spec for Promises is... thorough (and humbling)
+- Sometimes "it works" is good enough to ship, but not good enough to keep
 
 ---
 
 *Previous: [Chapter 1: Genesis](Journey-01-Genesis)*
-*Next: [Chapter 3: Generators](Journey-03-Generators) - State machines and yield*
+*Next: [Chapter 3: Generators](Journey-03-Generators) - Where state machines enter the chat*

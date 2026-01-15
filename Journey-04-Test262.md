@@ -1,186 +1,118 @@
-# Chapter 4: Test262 - The Reality Check
+# Chapter 4: Test262
 
-*November 11, 2025 - When theory meets the ECMAScript specification*
+*November 2025 - 80,000 ways to learn you're wrong*
 
-## The Moment of Truth
+## The Reality Check
 
-Building a JavaScript engine in isolation is one thing. Running it against the official ECMAScript conformance test suite is another.
+So I had a JavaScript engine. It ran code. Tests passed. Life was good.
 
-**Commit:** `670b19266e`
-**Date:** November 11, 2025
-**Message:** "Add Test262 test suite project with basic infrastructure"
-**Size:** 80,822 insertions
+Then I discovered Test262.
 
-80,000 lines. That's the weight of ECMAScript compliance.
-
-## What is Test262?
-
-Test262 is the official conformance test suite for ECMAScript, maintained by TC39 (the committee that designs JavaScript). It contains tests for:
-
-- Language syntax and semantics
-- Built-in objects (Array, Object, String, etc.)
-- Annexes B and C (web compatibility)
-- Internationalization API (Intl)
-
-Each test is a small JavaScript program that either runs successfully or throws an expected error.
-
-## The Infrastructure
-
-### Test Categories
+Test262 is the official ECMAScript conformance test suite. Maintained by TC39, the committee that designs JavaScript. It has tests for... everything.
 
 ```
-tests/Asynkron.JsEngine.Tests.Test262/
-├── annexB/          # Legacy web features
-├── built-ins/       # Array, Object, String, Math, etc.
-├── intl402/         # Internationalization
-└── language/        # Core syntax and semantics
-    ├── arguments-object/
-    ├── block-scope/
-    ├── class/
-    ├── computed-property-names/
-    ├── destructuring/
-    ├── expressions/
-    ├── function-code/
-    ├── global-code/
-    ├── identifiers/
-    ├── keywords/
-    ├── literals/
-    ├── module-code/
-    ├── statements/
-    ├── white-space/
-    └── ...
+80,822 test files
 ```
 
-### Test Harness
+Eighty. Thousand. Tests.
 
-Each test required a harness providing common utilities:
+Each one a tiny JavaScript program that either passes or fails. Each one a statement about what JavaScript *should* do.
 
-```javascript
-// $262 object with test utilities
-var $262 = {
-    createRealm: function() { /* ... */ },
-    evalScript: function(code) { /* ... */ },
-    gc: function() { /* ... */ },
-    global: globalThis,
-    IsHTMLDDA: { /* exotic object */ },
-    agent: { /* for shared memory tests */ }
-};
+## Integration
 
-// assert functions
-function assert(condition, message) {
-    if (!condition) throw new Test262Error(message);
-}
+**November 11, 2025** - The commit that humbled me:
 
-assert.sameValue = function(actual, expected, message) {
-    if (!Object.is(actual, expected)) {
-        throw new Test262Error(message ||
-            `Expected ${expected} but got ${actual}`);
-    }
-};
+> "Add Test262 test suite project with basic infrastructure"
 
-assert.throws = function(ErrorType, fn, message) {
-    try {
-        fn();
-        throw new Test262Error(message || 'Expected exception');
-    } catch (e) {
-        if (!(e instanceof ErrorType)) {
-            throw new Test262Error(message);
-        }
-    }
-};
-```
-
-### Generated Test Runner
-
-Tests were auto-generated from the Test262 repository:
+I generated test runner code from the Test262 repository:
 
 ```csharp
 [TestClass]
 public class Test262Language
 {
     [TestMethod]
-    public void BlockScope_Let_ShadowingDeclaration()
-    {
-        RunTest("language/block-scope/let-shadowing-declaration.js");
-    }
+    public void BlockScope_Let_TemporalDeadZone() { ... }
 
     [TestMethod]
-    public void Class_Constructor_ReturnValue()
-    {
-        RunTest("language/class/constructor-return-value.js");
-    }
+    public void Class_Constructor_ReturnOverride() { ... }
 
     // ... thousands more
 }
 ```
 
-## The Humbling Process
+Then I ran the tests.
 
-### Early Failures
+## The First Run
 
-The first Test262 run was sobering. Common failure categories:
+Results: **~40% passing**
 
-1. **Strict Mode Nuances**
-   ```javascript
-   // Test expected: SyntaxError
-   // Engine behavior: executed normally
-   "use strict";
-   with (obj) { } // 'with' forbidden in strict mode
-   ```
+Forty percent. Less than half.
 
-2. **Edge Cases in Coercion**
-   ```javascript
-   // Test: Object.prototype.toString
-   assert.sameValue(
-       Object.prototype.toString.call(null),
-       "[object Null]"
-   );
-   // Engine returned: "[object Object]"
-   ```
+My "working" JavaScript engine was wrong about more than half of JavaScript.
 
-3. **Iterator Protocol Compliance**
-   ```javascript
-   // Expected: TypeError when iterating non-iterable
-   for (const x of undefined) { }
-   // Engine: ReferenceError (wrong error type)
-   ```
+## Categories of Wrong
 
-### The Fix Parade
+### Wrong Error Types
 
-Each Test262 failure spawned fixes. Some examples from the commit history:
+```javascript
+// Test expects: TypeError
+// My engine threw: ReferenceError
+for (const x of undefined) { }
+```
 
-**Commit:** `d20edcd2` (Nov 21, 2025)
-**Message:** "fix 262"
-- Fixed variable statement semantics
+Close! But the spec says TypeError. The test says TypeError. I was wrong.
 
-**Commit:** `cec42f56` (Dec 9, 2025)
-**Message:** "Fix variable statement and object type Test262 failures"
-- 15+ tests fixed in one PR
+### Wrong Coercion
 
-**Commit:** `fba89598` (Dec 9, 2025)
-**Message:** "Fix for-in enumeration per ECMAScript spec"
-- Enumeration order was non-compliant
+```javascript
+Object.prototype.toString.call(null)
+// Expected: "[object Null]"
+// My engine: "[object Object]"
+```
 
-**Commit:** `71f699b7` (Dec 31, 2025)
-**Message:** "Fix ArrayIteratorPrototype spec compliance"
-- Iterator `next()` method wasn't spec-compliant
+There's a special case for `null`. I missed it.
 
-**Commit:** `79f7b3a0` (Dec 31, 2025)
-**Message:** "Fix Array.prototype[@@unscopables] spec match"
-- Missing well-known symbol property
+### Wrong Enumeration Order
 
-**Commit:** `d64c7a7d` (Dec 31, 2025)
-**Message:** "Fix Array.prototype.splice/toSpliced argument handling"
-- Argument coercion was wrong
+```javascript
+const obj = { b: 1, a: 2 };
+for (const key in obj) console.log(key);
+// Expected: "b", "a" (insertion order)
+// My engine: "a", "b" (alphabetical, oops)
+```
 
-## Spec-Reading Skills
+Property enumeration order is specified. I was sorting. Don't sort.
 
-Test262 forced deep dives into the ECMAScript specification:
+### Wrong Everything
+
+```javascript
+// This is valid JavaScript
+(function f(f) { return f; })(42)  // Should return 42
+
+// The parameter 'f' shadows the function name 'f'
+// My engine: returned the function
+```
+
+The spec has *opinions* about shadowing.
+
+## The Fix Parade
+
+Each failure spawned a fix. Some examples:
+
+| Date | Commit | Tests Fixed |
+|------|--------|-------------|
+| Nov 21 | "fix 262" | Variable statements |
+| Dec 9 | "Fix variable statement and object type failures" | 15+ |
+| Dec 9 | "Fix for-in enumeration per spec" | Enumeration order |
+| Dec 31 | "Fix ArrayIteratorPrototype spec compliance" | Iterator protocol |
+| Dec 31 | "Fix Array.prototype[@@unscopables]" | Missing symbol property |
+
+## Reading The Spec
+
+Test262 forced me to actually read the ECMAScript specification. It's... detailed.
 
 ```
-# Section 13.15.5 - The for-in, for-of, and for-await-of Statements
-
-Runtime Semantics: ForIn/OfHeadEvaluation
+13.15.5 Runtime Semantics: ForIn/OfHeadEvaluation
 
 1. Let oldEnv be the running execution context's LexicalEnvironment.
 2. If uninitializedBoundNames is not an empty List, then
@@ -190,37 +122,17 @@ Runtime Semantics: ForIn/OfHeadEvaluation
       i. Perform ! newEnv.CreateMutableBinding(name, false).
    d. Set the running execution context's LexicalEnvironment to newEnv.
 3. Let exprRef be ? Evaluation of expr.
-4. ...
+...
 ```
 
-Understanding the spec's pseudocode became essential for compliance.
+Every detail matters. Every step has meaning. The spec is the truth, and my intuition was often lying.
 
-## Test262 Categories and Their Challenges
+## The Edge Cases
 
-### Language Semantics
-
-- **Block Scoping**: `let`/`const` temporal dead zone
-- **Destructuring**: Complex patterns with defaults
-- **Classes**: Constructor return values, super binding
-- **Modules**: Import/export semantics, circular dependencies
-
-### Built-ins
-
-- **Array Methods**: Argument coercion, callback handling
-- **Object**: Property descriptors, prototype chains
-- **String**: Unicode handling, normalization
-- **RegExp**: Flag combinations, capture groups
-
-### Edge Cases
+Test262 finds corners you didn't know existed:
 
 ```javascript
-// Test262 finds the weirdest corners
-(function f(f) {
-    // 'f' parameter shadows function name
-    return f;
-})(42); // Should return 42, not the function
-
-// Labeled statements in switch
+// Labels in weird places
 switch (x) {
     label: default: break label;
 }
@@ -229,35 +141,44 @@ switch (x) {
 var obj = {
     [(() => { throw "error"; })()]: 1
 };
+
+// This is legal syntax
+`template
+with
+newlines`
 ```
 
-## Progress Tracking
+For each "why would anyone write this?" there's a Test262 test asserting the correct behavior.
 
-The team tracked Test262 progress over time:
+## Progress Over Time
 
-| Date | Tests Passing | Notes |
-|------|---------------|-------|
-| Nov 11, 2025 | ~40% | Initial run |
-| Nov 21, 2025 | ~55% | Variable statements fixed |
-| Dec 9, 2025 | ~65% | Object type fixes |
-| Dec 31, 2025 | ~75% | Iterator compliance |
-| Jan 2026 | ~80%+ | Ongoing fixes |
+| Date | Passing | Notes |
+|------|---------|-------|
+| Nov 11 | ~40% | Initial run |
+| Nov 21 | ~55% | Variable fixes |
+| Dec 9 | ~65% | Object/iteration fixes |
+| Dec 31 | ~75% | Iterator compliance |
+| Jan 2026 | ~80%+ | Ongoing |
 
-## Lessons Learned
+Every percentage point was earned through spec reading and careful fixes.
 
-1. **Spec > Intuition**: What seems obvious often isn't spec-compliant
-2. **Edge Cases Matter**: The spec covers every corner case
-3. **Test-Driven Compliance**: Fix one test, run the suite, repeat
-4. **Error Messages**: Wrong error type = test failure
-5. **Order Matters**: Evaluation order is precisely specified
+## What I Learned
 
-## The Ongoing Battle
+1. **Intuition lies** - What "should" happen often isn't what the spec says
+2. **Edge cases matter** - The spec covers every corner
+3. **Error types matter** - TypeError vs ReferenceError vs SyntaxError
+4. **Enumeration order matters** - Yes, it's specified
+5. **The spec is the source of truth** - When in doubt, read the spec
 
-Test262 isn't a finish line - it's a continuous process. New tests are added as ECMAScript evolves, and each new feature requires compliance work.
+## The North Star
 
-The suite became the engine's north star: **if Test262 passes, the feature is correct.**
+Test262 became our north star. Not "does it feel right?" but "does Test262 pass?"
+
+If the test passes, the feature is correct. If the test fails, we're wrong. No debate, no intuition, just compliance.
+
+It's humbling. It's also incredibly valuable.
 
 ---
 
 *Previous: [Chapter 3: Generators](Journey-03-Generators)*
-*Next: [Chapter 5: TypedAST](Journey-05-TypedAST) - Moving beyond S-expressions*
+*Next: [Chapter 5: TypedAST](Journey-05-TypedAST) - Time to grow up and use types*

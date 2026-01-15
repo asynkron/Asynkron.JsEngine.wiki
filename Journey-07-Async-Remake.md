@@ -1,96 +1,91 @@
-# Chapter 7: Async Remake - The Complete Overhaul
+# Chapter 7: Async Remake
 
-*December 12-13, 2025 - When "good enough" wasn't good enough*
+*December 12-13, 2025 - Take two on async*
 
-## The Problem
+## The Honest Assessment
 
-The original CPS-based async implementation worked, but it had accumulated technical debt:
+CPS worked. The tests passed. I shipped it.
 
-- Complex continuation threading
-- Hard-to-debug transformed code
-- Performance overhead from transformation
-- Edge cases with nested async operations
-- Integration issues with the evolving IR system
+I also knew it was a hack.
 
-It was time for a complete rewrite.
+The code was getting harder to maintain. Edge cases kept appearing. The transformed code was bloated and hard to debug. Every new feature made the transformer more complex.
 
-## The Big PR
+Sometimes "it works" isn't good enough. This was one of those times.
 
-**Commit:** `4bcec092`
-**Date:** December 12, 2025
-**Message:** "async remake"
+## The Rewrite
 
-**PR #225:** `222fb447`
-**Date:** December 13, 2025
-**Size:** 8,664+ insertions
+**PR #225** landed with 8,664 insertions. Not a patch. A complete reimplementation.
 
-This wasn't a patch. It was a ground-up redesign of async execution.
+The goals:
+- Cleaner async/await semantics
+- Better integration with the evolving IR system
+- Proper async generators (not just generators + CPS hacks)
+- Performance that doesn't embarrass me
 
-## New Architecture
+## New Components
 
 ### AwaitScheduler
 
-The new `AwaitScheduler` coordinated all async operations:
+A proper event loop implementation:
 
 ```csharp
 public class AwaitScheduler
 {
     private readonly Channel<AsyncTask> _taskQueue;
-    private readonly CancellationTokenSource _cts;
 
     public void EnqueueMicrotask(Action task)
     {
+        // Promise continuations
         _taskQueue.Writer.TryWrite(new AsyncTask(task, Priority.Microtask));
     }
 
     public void EnqueueMacrotask(Action task)
     {
+        // setTimeout, setInterval
         _taskQueue.Writer.TryWrite(new AsyncTask(task, Priority.Macrotask));
     }
 
     public async Task RunEventLoopAsync()
     {
-        while (!_cts.IsCancellationRequested)
+        while (true)
         {
-            // Process all microtasks first (Promise continuations)
-            while (TryDequeueMicrotask(out var microtask))
-            {
-                microtask.Execute();
-            }
+            // Drain ALL microtasks first
+            while (TryDequeueMicrotask(out var micro))
+                micro.Execute();
 
-            // Then one macrotask (setTimeout, setInterval)
-            if (TryDequeueMacrotask(out var macrotask))
-            {
-                macrotask.Execute();
-            }
+            // Then ONE macrotask
+            if (TryDequeueMacrotask(out var macro))
+                macro.Execute();
             else
-            {
-                // Wait for more work
-                await WaitForWorkAsync();
-            }
+                await WaitForMoreWork();
         }
     }
 }
 ```
 
+The microtask/macrotask ordering is critical. JavaScript developers expect Promise `.then()` callbacks to run before `setTimeout` callbacks. Getting this wrong breaks real code.
+
 ### JsValueCache
 
-A new caching layer for frequently-used values:
+Stop allocating the same values over and over:
 
 ```csharp
 public class JsValueCache
 {
-    // Small integer cache (-128 to 127)
-    private static readonly JsValue[] _smallInts;
+    // Small integers are common
+    private static readonly JsValue[] _smallInts = new JsValue[256];
 
-    // Common strings
-    private static readonly Dictionary<string, JsValue> _stringCache;
-
-    // Boolean constants
+    // These are singleton
     public static readonly JsValue True = JsValue.FromBoolean(true);
     public static readonly JsValue False = JsValue.FromBoolean(false);
     public static readonly JsValue Undefined = JsValue.Undefined;
     public static readonly JsValue Null = JsValue.Null;
+
+    static JsValueCache()
+    {
+        for (int i = 0; i < 256; i++)
+            _smallInts[i] = JsValue.FromNumber(i - 128);
+    }
 
     public static JsValue FromInt32(int value)
     {
@@ -101,44 +96,61 @@ public class JsValueCache
 }
 ```
 
+Small optimization, but `0`, `1`, `-1` show up constantly. Why allocate them every time?
+
 ### BaseRealmSnapshot
 
-For fast realm initialization, a snapshot-based approach:
+Creating a new realm (the JavaScript global environment) was slow. We were building all the intrinsics from scratch each time.
+
+Solution: pre-build everything once, then clone:
 
 ```csharp
 public class BaseRealmSnapshot
 {
-    // Pre-built intrinsics
+    // Built once at startup
     private readonly JsObject _objectPrototype;
-    private readonly JsObject _functionPrototype;
     private readonly JsObject _arrayPrototype;
-    // ... all standard prototypes
-
-    // Pre-wired constructors
     private readonly JsFunction _objectConstructor;
-    private readonly JsFunction _arrayConstructor;
-    private readonly JsFunction _functionConstructor;
-    // ...
+    // ... all intrinsics
 
     public Realm CreateRealm()
     {
-        // Clone from snapshot instead of building from scratch
+        // Clone the pre-built state
         return new Realm(
-            ClonePrototype(_objectPrototype),
-            ClonePrototype(_functionPrototype),
-            ClonePrototype(_arrayPrototype),
+            Clone(_objectPrototype),
+            Clone(_arrayPrototype),
+            Clone(_objectConstructor),
             // ...
         );
     }
 }
 ```
 
-## Async Generator Support
+Realm creation went from "measurable" to "instant."
 
-Full async generator implementation:
+## Async Generators For Real
+
+The CPS approach couldn't handle async generators properly. Now we could:
+
+```javascript
+async function* fetchPages() {
+    for (let page = 1; ; page++) {
+        const data = await fetch(`/api/page/${page}`);
+        if (!data.length) return;
+        yield data;
+    }
+}
+
+for await (const page of fetchPages()) {
+    console.log(page);
+}
+```
+
+Each `yield` suspends. Each `await` suspends. Both work correctly, independently.
+
+The implementation:
 
 ```csharp
-// AsyncGenerator.prototype methods
 [JsPrototype("AsyncGenerator")]
 public partial class AsyncGeneratorPrototype
 {
@@ -148,263 +160,58 @@ public partial class AsyncGeneratorPrototype
         var generator = thisArg.GetInternalSlot<AsyncGeneratorState>();
         var value = args.Length > 0 ? args[0] : JsValue.Undefined;
 
+        // Returns a Promise that resolves to { value, done }
         return generator.EnqueueRequest(
             AsyncGeneratorRequestKind.Next,
             value
         );
     }
-
-    [JsMethod("return")]
-    public static JsValue Return(JsValue thisArg, JsValue[] args)
-    {
-        var generator = thisArg.GetInternalSlot<AsyncGeneratorState>();
-        var value = args.Length > 0 ? args[0] : JsValue.Undefined;
-
-        return generator.EnqueueRequest(
-            AsyncGeneratorRequestKind.Return,
-            value
-        );
-    }
-
-    [JsMethod("throw")]
-    public static JsValue Throw(JsValue thisArg, JsValue[] args)
-    {
-        var generator = thisArg.GetInternalSlot<AsyncGeneratorState>();
-        var exception = args.Length > 0 ? args[0] : JsValue.Undefined;
-
-        return generator.EnqueueRequest(
-            AsyncGeneratorRequestKind.Throw,
-            exception
-        );
-    }
 }
 ```
 
-### Async Generator State Machine
+The async generator state machine handles:
+- Queuing multiple `next()` calls
+- Awaiting Promises mid-execution
+- Yielding values asynchronously
+- Proper cleanup on `return()` and `throw()`
 
-```csharp
-public class AsyncGeneratorState
-{
-    private enum State
-    {
-        SuspendedStart,
-        SuspendedYield,
-        Executing,
-        AwaitingReturn,
-        Completed
-    }
+## DisposableStack
 
-    private State _state = State.SuspendedStart;
-    private readonly Queue<AsyncGeneratorRequest> _requestQueue = new();
-
-    public JsValue EnqueueRequest(AsyncGeneratorRequestKind kind, JsValue value)
-    {
-        var promise = new JsPromise();
-        _requestQueue.Enqueue(new AsyncGeneratorRequest(kind, value, promise));
-
-        if (_state != State.Executing)
-        {
-            ProcessQueue();
-        }
-
-        return JsValue.FromObject(promise);
-    }
-
-    private async void ProcessQueue()
-    {
-        while (_requestQueue.TryDequeue(out var request))
-        {
-            _state = State.Executing;
-
-            try
-            {
-                var result = await ExecuteRequest(request);
-                request.Promise.Resolve(result);
-            }
-            catch (Exception ex)
-            {
-                request.Promise.Reject(JsValue.FromError(ex));
-            }
-        }
-    }
-}
-```
-
-## DisposableStack Support
-
-Modern resource management with `using`:
-
-```csharp
-[JsPrototype("DisposableStack")]
-public partial class DisposableStackPrototype
-{
-    [JsMethod("use")]
-    public static JsValue Use(JsValue thisArg, JsValue[] args)
-    {
-        var stack = thisArg.GetInternalSlot<DisposableStack>();
-        var resource = args.Length > 0 ? args[0] : JsValue.Undefined;
-
-        if (!resource.IsNullOrUndefined)
-        {
-            var dispose = resource.GetProperty(Symbol.Dispose);
-            if (dispose.IsFunction)
-            {
-                stack.Push(resource, dispose.AsFunction());
-            }
-        }
-
-        return resource;
-    }
-
-    [JsMethod("dispose")]
-    public static JsValue Dispose(JsValue thisArg, JsValue[] args)
-    {
-        var stack = thisArg.GetInternalSlot<DisposableStack>();
-        stack.Dispose();
-        return JsValue.Undefined;
-    }
-}
-
-[JsPrototype("AsyncDisposableStack")]
-public partial class AsyncDisposableStackPrototype
-{
-    [JsMethod("disposeAsync")]
-    public static JsValue DisposeAsync(JsValue thisArg, JsValue[] args)
-    {
-        var stack = thisArg.GetInternalSlot<AsyncDisposableStack>();
-        var promise = new JsPromise();
-
-        // Dispose resources in reverse order, awaiting each
-        _ = DisposeAllAsync(stack, promise);
-
-        return JsValue.FromObject(promise);
-    }
-}
-```
-
-## The JsEngine Restructure
-
-The main engine class was reorganized:
-
-```csharp
-public class JsEngine
-{
-    private readonly AwaitScheduler _scheduler;
-    private readonly Realm _realm;
-    private readonly JsValueCache _valueCache;
-
-    public JsEngine(JsEngineOptions? options = null)
-    {
-        options ??= JsEngineOptions.Default;
-
-        _valueCache = JsValueCache.Shared;
-        _realm = BaseRealmSnapshot.Default.CreateRealm();
-        _scheduler = new AwaitScheduler(options.MaxConcurrency);
-
-        InitializeBuiltIns();
-    }
-
-    public JsValue Execute(string code)
-    {
-        var program = Parse(code);
-        return Evaluate(program);
-    }
-
-    public async Task<JsValue> ExecuteAsync(string code)
-    {
-        var program = Parse(code);
-        var result = Evaluate(program);
-
-        // Run event loop until all async work completes
-        await _scheduler.RunUntilIdleAsync();
-
-        return result;
-    }
-
-    public async Task<JsValue> ExecuteModuleAsync(string modulePath)
-    {
-        var module = await LoadModuleAsync(modulePath);
-        await EvaluateModuleAsync(module);
-        await _scheduler.RunUntilIdleAsync();
-        return module.Namespace;
-    }
-}
-```
-
-## Benchmarks
-
-The remake included Jint comparison benchmarks:
-
-```csharp
-[Benchmark]
-public async Task AsyncAwaitChain_JsEngine()
-{
-    await _jsEngine.ExecuteAsync(@"
-        async function delay(ms) {
-            return new Promise(r => setTimeout(r, ms));
-        }
-
-        async function chain() {
-            await delay(1);
-            await delay(1);
-            await delay(1);
-            return 'done';
-        }
-
-        chain();
-    ");
-}
-
-[Benchmark]
-public async Task AsyncAwaitChain_Jint()
-{
-    await _jintEngine.ExecuteAsync(@"
-        // Same code...
-    ");
-}
-```
-
-## Test Coverage
-
-The remake added comprehensive async tests:
+While I was in there, I added the `using` declaration support:
 
 ```javascript
-// Test: Async function returns promise
-async function test() { return 42; }
-const p = test();
-assert(p instanceof Promise);
-p.then(v => assert(v === 42));
-
-// Test: Await suspends correctly
-let order = [];
-async function f() {
-    order.push(1);
-    await Promise.resolve();
-    order.push(3);
-}
-f();
-order.push(2);
-// After microtasks: order = [1, 2, 3]
-
-// Test: Async generator yield
-async function* ag() {
-    yield await Promise.resolve(1);
-    yield await Promise.resolve(2);
-}
-const gen = ag();
-gen.next().then(r => assert(r.value === 1));
-gen.next().then(r => assert(r.value === 2));
+using (const resource = getResource()) {
+    // use resource
+} // resource[Symbol.dispose]() called automatically
 ```
 
-## Lessons Learned
+And async disposal:
 
-1. **Sometimes Rewrite**: Accumulated debt can exceed refactoring cost
-2. **Event Loop is Central**: Everything async flows through the scheduler
-3. **Caching Helps**: Small int and string caching reduces allocations
-4. **Snapshots Speed Startup**: Clone pre-built state vs. rebuild
-5. **Test Async Early**: Async bugs are hard to reproduce
+```javascript
+await using (const connection = await connect()) {
+    // use connection
+} // await connection[Symbol.asyncDispose]()
+```
+
+Modern JavaScript features. Because why not?
+
+## The Results
+
+- Cleaner codebase
+- Better performance
+- Proper async generators
+- Integration points for IR
+
+Was it 8,000+ lines of work? Yes. Was it worth it? Absolutely.
+
+## Lessons
+
+1. **Rewrites can be worth it** - When the architecture is fighting you, fix the architecture
+2. **Cache what you can** - Small values, intrinsics, anything repeated
+3. **Event loop ordering matters** - Microtasks before macrotasks, always
+4. **Ship, then improve** - CPS shipped, async remake shipped later. Both were valid choices at the time.
 
 ---
 
 *Previous: [Chapter 6: Source Generators](Journey-06-Source-Generators)*
-*Next: [Chapter 8: IR Revolution](Journey-08-IR-Revolution) - The instruction-based execution model*
+*Next: [Chapter 8: IR Revolution](Journey-08-IR-Revolution) - Unifying everything into one model*

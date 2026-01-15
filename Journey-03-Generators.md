@@ -1,10 +1,10 @@
 # Chapter 3: Generators
 
-*November 2025 - Pausable functions and the state machine pattern*
+*November 2025 - yield, yield*, and the replay nightmare*
 
-## The Challenge
+## What Are Generators?
 
-Generators are functions that can pause (`yield`) and resume:
+Generators are functions that can pause and resume:
 
 ```javascript
 function* counter() {
@@ -20,63 +20,21 @@ gen.next(); // { value: 3, done: false }
 gen.next(); // { value: undefined, done: true }
 ```
 
+Each `yield` pauses execution. Each `next()` resumes from where we left off.
+
 Unlike async functions (which return one Promise), generators can yield multiple values over time. This requires true suspension and resumption of execution state.
 
-## The Commits
+## My First Approach: Replay
 
-**Commit:** `1be6e300`
-**Message:** "Add generator/iterator transformer infrastructure with parsing support"
+My initial idea was... not great. But it worked! (Sort of.)
 
-**Commit:** `4f21bad3`
-**Message:** "Fix generator state machine to properly resume execution"
-
-## The State Machine Approach
-
-Generators were compiled to state machines:
-
-```javascript
-// Original
-function* example() {
-    const a = yield 1;
-    const b = yield a + 1;
-    return b + 1;
-}
-
-// Conceptual transformation
-function example() {
-    let state = 0;
-    let a, b;
-
-    return {
-        next(input) {
-            switch (state) {
-                case 0:
-                    state = 1;
-                    return { value: 1, done: false };
-                case 1:
-                    a = input;
-                    state = 2;
-                    return { value: a + 1, done: false };
-                case 2:
-                    b = input;
-                    state = 3;
-                    return { value: b + 1, done: true };
-            }
-        }
-    };
-}
-```
-
-## YieldTracker
-
-The initial implementation used `YieldTracker` to manage generator state:
+The `YieldTracker` tracked how many yields we'd processed:
 
 ```csharp
 public class YieldTracker
 {
     private int _yieldIndex;
     private int _resumeIndex;
-    private object? _sentValue;
 
     public bool ShouldYield(int index)
     {
@@ -87,60 +45,37 @@ public class YieldTracker
         }
         return false;
     }
-
-    public void Resume(object? value)
-    {
-        _sentValue = value;
-        _resumeIndex++;
-    }
 }
 ```
 
-The evaluator would:
-1. Execute the generator function body
-2. When hitting a `yield`, check `YieldTracker.ShouldYield()`
-3. If true, save state and return the yielded value
-4. On `next()`, increment `_resumeIndex` and re-execute from the beginning
-5. Skip yields until reaching `_resumeIndex`, then continue
+On each `next()` call, we'd **re-execute the entire function from the start**, skipping yields until we reached the one we needed.
 
-### The "Replay" Problem
-
-This approach had a significant flaw: **replay**. Each `next()` call re-executed the entire function from the start, skipping past yields already processed. This meant:
-
-- Side effects could run multiple times
-- Performance degraded with more yields
-- Complex control flow was error-prone
-
-## Iterator Protocol
-
-Generators implement the iterator protocol:
+Yes, really.
 
 ```javascript
-const gen = counter();
-
-// Manual iteration
-let result = gen.next();
-while (!result.done) {
-    console.log(result.value);
-    result = gen.next();
-}
-
-// for...of iteration
-for (const value of counter()) {
-    console.log(value);
+function* example() {
+    console.log('a');  // Runs on next() #1, #2, #3...
+    yield 1;
+    console.log('b');  // Runs on next() #2, #3...
+    yield 2;
+    console.log('c');  // Runs on next() #3...
+    yield 3;
 }
 ```
 
-The engine needed both:
-- `next()` method returning `{ value, done }`
-- `[Symbol.iterator]()` returning the generator itself
+Every `next()` re-runs from the top. "a" gets logged three times. "b" gets logged twice.
+
+I told you it wasn't great.
+
+## Why It Worked (Barely)
+
+For pure generators without side effects, replay was fine. The state machine correctly tracked which yield to stop at.
+
+But side effects? Disaster. API calls, DOM mutations, file writes - all would execute multiple times.
 
 ## yield* Delegation
 
-**Commit:** `dd477438`
-**Message:** "Fix yield* environment restoration on generator resume"
-
-Generator delegation was particularly tricky:
+Things got worse with `yield*`:
 
 ```javascript
 function* inner() {
@@ -154,62 +89,49 @@ function* outer() {
 }
 ```
 
-The `yield*` operator required:
-1. Getting an iterator from the operand
-2. Delegating `next()` calls to it
-3. Forwarding values back and forth
-4. Detecting when the inner generator is done
-5. Resuming the outer generator
+`yield*` means "yield everything from this other iterator." Now we had nested generators, each with their own replay state. The environment restoration bugs were... fun.
 
-Environment restoration on resume was a subtle bug that took careful debugging to resolve.
+## The Breaking Point
 
-## The Path to IR
+I knew replay was a hack. But fixing it meant fundamentally changing how generators worked. That meant IR.
 
-**Critical Milestone - December 24, 2025:**
+**December 24, 2025** - The commit that changed everything:
 
-**Commit:** `2033c643`
-**Message:** "Remove YieldTracker replay mechanism - all yields now lowered to IR"
+> "Remove YieldTracker replay mechanism - all yields now lowered to IR"
 
-This commit marked the end of the YieldTracker era. Instead of replaying, generators were now compiled to IR instructions that explicitly encoded the state machine:
+No more replay. Generators now compiled to actual instruction sequences that could save and restore state properly:
 
 ```
 LABEL state_0:
-    YIELD $1
-    JUMP_IF_DONE end
-    STORE $a, <input>
+    LOG "a"
+    YIELD 1
+    STORE_STATE 1
+    RETURN_YIELD
 
 LABEL state_1:
-    ADD $tmp, $a, $1
-    YIELD $tmp
-    JUMP_IF_DONE end
-    STORE $b, <input>
+    LOG "b"
+    YIELD 2
+    STORE_STATE 2
+    RETURN_YIELD
 
 LABEL state_2:
-    ADD $result, $b, $1
-    RETURN $result
-
-LABEL end:
+    LOG "c"
+    YIELD 3
     RETURN_DONE
 ```
 
-No replay. No re-execution. True suspension.
+Each `next()` jumps to the right label and continues from there. No replay. O(1) resume.
 
-## Key Lessons
+## Lessons Learned
 
-1. **Replay is expensive**: Re-executing to skip yields doesn't scale
-2. **State must be explicit**: The state machine pattern works but needs proper encoding
-3. **IR enables true suspension**: Instruction-based execution can pause at any point
+1. **Replay is a trap** - It works until it doesn't, and then it really doesn't
+2. **Side effects expose bad designs** - If your approach can't handle `console.log`, it's wrong
+3. **Sometimes you need to throw it away** - YieldTracker worked for months before we killed it
+4. **IR enables things AST can't** - True suspension needs explicit state
 
-## Timeline
-
-| Date | Milestone |
-|------|-----------|
-| Nov 2025 | Generator transformer infrastructure |
-| Nov 2025 | State machine with YieldTracker |
-| Dec 2025 | yield* delegation fixes |
-| Dec 24, 2025 | **YieldTracker removed - IR handles all yields** |
+The replay approach shipped. It passed tests. It was demonstrably wrong for real-world code. Sometimes "it works" isn't good enough.
 
 ---
 
 *Previous: [Chapter 2: CPS for Async](Journey-02-CPS-Async)*
-*Next: [Chapter 4: Test262](Journey-04-Test262) - ECMAScript compliance testing*
+*Next: [Chapter 4: Test262](Journey-04-Test262) - 80,000 ways to be humbled*

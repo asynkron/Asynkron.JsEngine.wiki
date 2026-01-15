@@ -1,112 +1,99 @@
 # Developer Journey
 
-A chronicle of building Asynkron.JsEngine from the ground up - the technical milestones, architectural pivots, and the human moments that shaped this JavaScript engine.
+So I built a JavaScript engine. In C#. From scratch. Because... why not?
 
-## The Story
+## How It Started
 
-What started as a Lisp-inspired S-expression interpreter on November 7, 2025 evolved through **3,036 commits** into a full IR-based JavaScript engine with ECMAScript compliance. This logbook captures that journey.
+You know that feeling when you're looking at something and thinking "how hard can it be?" Yeah, that's basically my entire career. Akka.NET started as a weekend hack. Proto.Actor came from being annoyed at design decisions I made in Akka.NET. And this? This started with me typing three sentences into Codex:
 
-## Timeline
+> *"I want to create a JS execution engine using C#. It will need a js parser/grammar. I want to represent the result of the parser as S-expressions / CDR/Cons. The execution engine can then treat the code similar to lisp."*
+
+**Parse JavaScript. Evaluate it like Lisp.** Simple, right?
+
+Fast forward 2.5 months and 3,036 commits later... turns out JavaScript is complicated. Who knew? (Everyone. Everyone knew.)
+
+## The Timeline
 
 ```
-Nov 7, 2025   Genesis - S-expression interpreter with Cons cells
+Nov 7, 2025   "How hard can it be?"
      |
-     |-----> CPS transformation for async functions
-     |-----> Generator state machine with YieldTracker
-     |-----> Test262 integration (80,000+ test cases)
+     |-----> CPS for async (hard, apparently)
+     |-----> Generators with state machines (harder)
+     |-----> Test262 compliance tests (80,000 ways to be wrong)
      |
-Dec 2025     TypedAST migration begins
-     |-----> Source generators for stdlib
-     |-----> Async system complete overhaul
-     |-----> IR revolution - Emitters architecture
+Dec 2025     "Maybe we need to refactor a bit"
+     |-----> Source generators (because typing is boring)
+     |-----> Complete async rewrite (take two)
+     |-----> IR instructions (take three? four?)
      |
-Jan 2026     AST evaluators quarantined
-     |-----> IR becomes primary execution engine
+Jan 2026     "It actually works now"
+     |-----> AST evaluators sent to /Legacy
+     |-----> One execution model to rule them all
 ```
 
-## Chapters
+## The Chapters
 
-### Foundation
-- **[Chapter 1: Genesis](Journey-01-Genesis)** - The first commit and original Lisp-inspired architecture
+### The Beginning
+- **[Chapter 1: Genesis](Journey-01-Genesis)** - Three sentences, one Codex prompt, and suddenly I'm building a JavaScript engine
 
 ### Building the Runtime
-- **[Chapter 2: CPS for Async](Journey-02-CPS-Async)** - Continuation Passing Style transformation
-- **[Chapter 3: Generators](Journey-03-Generators)** - State machines and yield semantics
-- **[Chapter 4: Test262](Journey-04-Test262)** - ECMAScript compliance testing
+- **[Chapter 2: CPS for Async](Journey-02-CPS-Async)** - Continuation Passing Style, or "why is async so complicated"
+- **[Chapter 3: Generators](Journey-03-Generators)** - yield, yield*, and the state machine that wouldn't die
+- **[Chapter 4: Test262](Journey-04-Test262)** - 80,000 tests to tell you you're wrong
 
-### The Great Refactoring
-- **[Chapter 5: TypedAST](Journey-05-TypedAST)** - Moving beyond Cons cells
-- **[Chapter 6: Source Generators](Journey-06-Source-Generators)** - Roslyn-powered code generation
-- **[Chapter 7: Async Remake](Journey-07-Async-Remake)** - Complete async system overhaul
+### The Great "Let's Fix Everything"
+- **[Chapter 5: TypedAST](Journey-05-TypedAST)** - Goodbye Cons cells, hello type safety
+- **[Chapter 6: Source Generators](Journey-06-Source-Generators)** - Making Roslyn write the boring code
+- **[Chapter 7: Async Remake](Journey-07-Async-Remake)** - When "good enough" isn't
 
 ### The IR Era
-- **[Chapter 8: IR Revolution](Journey-08-IR-Revolution)** - The instruction-based execution model
-- **[Chapter 9: AST Quarantine](Journey-09-AST-Quarantine)** - Legacy namespace and the migration
+- **[Chapter 8: IR Revolution](Journey-08-IR-Revolution)** - From three execution models to one
+- **[Chapter 9: AST Quarantine](Journey-09-AST-Quarantine)** - The old code goes to live on a farm
 
-### Behind the Commits
-- **[Chapter 10: Human Moments](Journey-10-Human-Moments)** - The "works" commits, breakthroughs, and emotional journey
+### The Human Side
+- **[Chapter 10: Human Moments](Journey-10-Human-Moments)** - "works" commits and other signs of sanity loss
 
-## Statistics
+## The Numbers
 
-| Metric | Value |
-|--------|-------|
+| What | How Much |
+|------|----------|
 | Total Commits | 3,036 |
-| Development Period | Nov 7, 2025 - Present |
-| Major PRs | 570+ |
-| Test262 Tests Added | 80,000+ |
-| Files in Legacy Quarantine | 84 |
+| Time | ~2.5 months |
+| PRs | 570+ |
+| Test262 Tests | 80,000+ |
+| Times I Said "This Should Work" | ∞ |
+| Times It Actually Worked First Try | 3 |
 
-## The Evolution
+## The Three-Headed Monster
 
-The engine went through distinct phases, including a remarkable period where **three execution models ran simultaneously**:
+At one point, we had **three different execution models** running at the same time:
 
-### Phase 1: Pure Lisp (Nov 2025)
-- S-expression AST with Cons cells
-- Signal-based control flow (BreakSignal, ReturnSignal, etc.)
-- Environment chains for scoping
-- **Everything** tree-walked through the evaluator
+| Code Type | How It Ran |
+|-----------|------------|
+| Sync code | AST tree-walking |
+| Async functions | CPS transformation |
+| Generators | IR state machine |
 
-### Phase 2: The Three-Headed Hydra (Nov-Dec 2025)
-At its most complex, the engine juggled **three different execution models** depending on what code was running:
+One script could touch all three. Debugging was... fun.
 
-| Code Type | Execution Model |
-|-----------|-----------------|
-| Synchronous code | **AST tree-walking** - Cons cells, then TypedAST |
-| Async functions | **CPS transformation** - Rewritten to continuation-passing style |
-| Generators | **IR + YieldTracker** - State machine with instruction-like control |
-
-A single script might touch all three:
 ```javascript
-function sync() { return 1; }           // AST tree-walking
-async function fetchData() { ... }      // CPS transformed
-function* gen() { yield 1; yield 2; }   // IR state machine
+function sync() { return 1; }           // AST
+async function getData() { await x; }   // CPS transformed
+function* gen() { yield 1; }            // IR state machine
 ```
 
-This complexity was necessary but painful to maintain.
+We eventually unified everything into IR. Much better. Should've done that from the start, but where's the adventure in that?
 
-### Phase 3: TypedAST Unification (Dec 2025)
-- Strongly-typed AST nodes replaced Cons cells
-- CPS transformation operated on typed nodes
-- YieldTracker state machine improved
-- Still 3 models, but better organized
+## Why Though?
 
-### Phase 4: IR Takes Over (Late Dec 2025 - Jan 2026)
-- Generators fully lowered to IR (YieldTracker removed)
-- Async functions converted to IR with suspend/resume
-- AST evaluators quarantined to Legacy namespace
-- **One execution model** to rule them all
+People ask me why I build these things. Akka.NET, Proto.Actor, and now a JavaScript engine?
 
-## Notable Commits
+Honestly? I just want to know if I can. There's something satisfying about taking a complex problem and wrestling it into submission. JavaScript engines are supposed to be hard. V8 took years and hundreds of engineers. SpiderMonkey is ancient and battle-tested.
 
-| Commit | Message | Significance |
-|--------|---------|--------------|
-| `b56a9075` | Initial commit | The beginning |
-| `44d26990` | first | 4,270 lines of actual implementation |
-| `670b1926` | Add Test262 test suite | 80,000+ compliance tests |
-| `2033c643` | Remove YieldTracker replay | IR handles all yields |
-| `242a58fd` | Quarantine AST evaluators | The great migration |
-| `de7089af` | CRITICAL BREAKTHROUGH | All-caps celebration |
+And here I am with Codex and stubbornness, seeing how far we can push it.
+
+Turns out? Pretty far.
 
 ---
 
-*This logbook serves as both documentation and memory - a record of decisions made, problems solved, and lessons learned.*
+*This is my journey building a JavaScript engine. It's messy, it's honest, and there's probably a bug in there somewhere. Hope you like it :)*

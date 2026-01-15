@@ -1,27 +1,49 @@
-# Chapter 9: AST Quarantine - The Great Migration Completes
+# Chapter 9: AST Quarantine
 
-*January 10, 2026 - Drawing the line between past and future*
+*January 10, 2026 - Sending the old code to live on a farm*
+
+## The Situation
+
+I had two execution paths running in parallel:
+- The old tree-walking AST evaluator
+- The new IR-based system
+
+Both worked. Both passed tests. Both required maintenance.
+
+This was dumb. Pick one. Ship it.
 
 ## The Decision
 
-For weeks, two execution paths coexisted:
-- **TypedAST Evaluator**: The original tree-walking interpreter
-- **IR Execution**: The new instruction-based system
+IR won. It was faster, cleaner, and unified async/generators/sync into one model.
 
-Both worked. Both passed tests. But maintaining both was unsustainable.
+The AST evaluators? Time for them to go.
 
-It was time to pick a winner.
+But I didn't delete them. That felt... wrong. They worked. They taught me things. They might be useful for debugging weird IR bugs later.
+
+So I quarantined them.
 
 ## The Commit
 
 **Commit:** `242a58fd`
-**Date:** January 10, 2026
 **Message:** "Quarantine AST evaluators to Legacy namespace (#550)"
-**Impact:** 84 files moved
+**Damage:** 84 files moved
 
-This wasn't deletion. It was quarantine - acknowledging that the code might be needed for reference or fallback, but marking it clearly as **not the future**.
+Everything got the `[Obsolete]` attribute:
 
-## What Moved to Legacy
+```csharp
+namespace Asynkron.JsEngine.Ast.Legacy
+{
+    [Obsolete("Use IR-based execution. This is here for reference only.")]
+    public class ForStatementEvaluator
+    {
+        // The old way...
+    }
+}
+```
+
+Try to use them? Compiler warning. Accidentally depend on them? Compiler warning. The compiler became the bouncer.
+
+## What Moved
 
 ```
 src/Asynkron.JsEngine/Ast/Legacy/
@@ -32,57 +54,14 @@ src/Asynkron.JsEngine/Ast/Legacy/
 ├── BlockStatementEvaluator.cs
 ├── CallExpressionEvaluator.cs
 ├── ClassDeclarationEvaluator.cs
-├── ConditionalExpressionEvaluator.cs
-├── DestructuringEvaluator.cs
-├── ForInStatementEvaluator.cs
-├── ForOfStatementEvaluator.cs
-├── ForStatementEvaluator.cs
-├── FunctionDeclarationEvaluator.cs
-├── GeneratorEvaluator.cs
-├── IfStatementEvaluator.cs
-├── LiteralEvaluator.cs
-├── LogicalExpressionEvaluator.cs
-├── MemberExpressionEvaluator.cs
-├── ObjectExpressionEvaluator.cs
-├── SwitchStatementEvaluator.cs
-├── TemplateExpressionEvaluator.cs
-├── TryStatementEvaluator.cs
-├── UnaryExpressionEvaluator.cs
-├── UpdateExpressionEvaluator.cs
-├── VariableDeclarationEvaluator.cs
-├── WhileStatementEvaluator.cs
-└── ... (84 files total)
+├── ... (84 files total)
 ```
 
-## The Obsolete Attribute
+84 files. Moved, not deleted. They still exist. They just live in the `Legacy` namespace now, quietly judging the new code.
 
-Every legacy file received the `[Obsolete]` attribute:
+## The New World
 
-```csharp
-namespace Asynkron.JsEngine.Ast.Legacy
-{
-    [Obsolete("Use IR-based execution instead. This evaluator is maintained for reference only.")]
-    public class ForStatementEvaluator
-    {
-        public static JsValue Evaluate(
-            ForStatement node,
-            JsEnvironment env,
-            EvaluatorContext ctx)
-        {
-            // The old tree-walking implementation...
-        }
-    }
-}
-```
-
-This ensured:
-1. Compiler warnings if anyone tries to use them
-2. Clear documentation of intent
-3. No accidental dependencies from new code
-
-## The New Primary Path
-
-With AST evaluators quarantined, the execution flow simplified:
+After quarantine, the execution flow is clean:
 
 ```
 JavaScript Source
@@ -91,7 +70,7 @@ JavaScript Source
        ↓
    TypedAST
        ↓
-    Emitters  ←── BlockEmitter, LoopEmitter, etc.
+    Emitters
        ↓
   ExecutionPlan (IR)
        ↓
@@ -100,103 +79,70 @@ JavaScript Source
     Result
 ```
 
-No more branching based on feature flags. One path forward.
+One path. No feature flags. No "which evaluator should I use?" questions from new contributors.
 
-## The Architecture After Quarantine
+## Why Keep Them?
 
-```
-src/Asynkron.JsEngine/
-├── Ast/
-│   ├── Nodes/                 # TypedAST node definitions (active)
-│   │   ├── Expression.cs
-│   │   ├── Statement.cs
-│   │   ├── Declaration.cs
-│   │   └── ...
-│   ├── Legacy/                # Quarantined evaluators
-│   │   └── [84 files]
-│   └── TypedAstEvaluator.cs   # Entry point (delegates to IR)
-├── Execution/
-│   ├── Emitters/              # AST → IR compilation (active)
-│   │   ├── BlockEmitter.cs
-│   │   ├── ExpressionEmitter.cs
-│   │   └── ...
-│   ├── ExecutionPlan.cs       # IR representation (active)
-│   ├── ExecutionPlanRunner.cs # IR interpreter (active)
-│   └── Instruction.cs         # IR instructions (active)
-├── Parser/                    # JavaScript parser (active)
-├── Runtime/                   # Object model (active)
-└── StdLib/                    # Built-in objects (active)
-```
+Reasonable question. Here's my thinking:
 
-## Why Not Delete?
+1. **Reference** - Tree-walking is easier to read than IR. When someone asks "how does ForStatement work?", the legacy code is a readable answer.
 
-The legacy code wasn't deleted for several reasons:
+2. **Debugging** - When IR produces garbage, comparing against the AST evaluator helps find the bug.
 
-1. **Reference Implementation**: Tree-walking is easier to understand than IR. New contributors can read the legacy code to understand JavaScript semantics, then look at IR to see how it's optimized.
+3. **Safety net** - If IR breaks spectacularly, I can re-enable the old path while fixing it.
 
-2. **Debugging Aid**: When IR produces wrong results, comparing against the AST evaluator helps isolate bugs.
+4. **History** - The evolution tells a story. Code is documentation.
 
-3. **Fallback Safety**: If a critical IR bug is found, the legacy path could be re-enabled temporarily.
+## Test Results
 
-4. **Educational Value**: The evolution from tree-walking to IR tells a story. The code is documentation.
+**After quarantine:** 2,764 tests passed, 6 failures remaining.
 
-## Test Results Post-Quarantine
+The 6 failures were edge cases I was actively working:
+- Nested loops with labeled break
+- Async generators with finally
+- Eval weirdness
 
-**Result:** 2,764 tests passed, 6 remaining failures
+The migration didn't break anything significant. Good.
 
-The 6 failures were edge cases being actively worked:
-- Complex nested loop with labeled break
-- Async generator with finally block
-- Eval in strict mode with new declarations
-- (etc.)
+## The Cleanup Sprint
 
-The migration didn't break anything significant.
-
-## The Cleanup That Followed
-
-After quarantine, cleanup PRs streamlined the codebase:
+With the legacy code safely quarantined, I could clean house:
 
 **PR #564: "Clean up code"**
-- Extracted shared utilities
-- Removed 43+ lines of duplicate code
+- Killed duplicate code
 - Inlined unnecessary wrappers
+- Removed dead helpers
 
-**Standard library consolidation:**
-- Remove DateHelper, WeakRefHelper
-- Extract JsIteratorBase
-- Inline StandardLibrary helpers
+Each cleanup PR made the IR path cleaner. No more "but this might be used by the legacy evaluator" hesitation.
 
-Each cleanup made the IR-primary architecture cleaner.
+## The Numbers
 
-## Metrics
+| Before | After |
+|--------|-------|
+| 168 active evaluator files | 84 new IR-based files |
+| 2 execution paths | 1 execution path |
+| 3 feature flags | 0 feature flags |
+| "Which path?" | "IR path" |
 
-| Metric | Before Quarantine | After |
-|--------|-------------------|-------|
-| Active evaluator files | 168 | 84 (new) |
-| Execution paths | 2 | 1 |
-| Feature flags | 3 | 0 |
-| Test coverage | Same | Same |
-| New contributor onboarding | "Which path?" | "IR path" |
+## Lessons
 
-## Lessons Learned
+1. **Quarantine beats delete** - Keep the knowledge, prevent accidents
+2. **One path is simpler** - Dual maintenance is expensive
+3. **`[Obsolete]` works** - Compiler warnings prevent drift
+4. **Namespace isolation is clear** - `Legacy` says what it means
+5. **Tests validate everything** - 2,764 passing tests = confidence
 
-1. **Quarantine > Delete**: Preserve knowledge, prevent accidents
-2. **One Path is Simpler**: Dual maintenance is expensive
-3. **Obsolete Attribute Works**: Compiler warnings prevent drift
-4. **Namespace Isolation**: `Legacy` namespace makes intent clear
-5. **Tests Validate Migration**: 2,764 passing tests = confidence
+## What's Next
 
-## The Future
-
-With the AST evaluators quarantined, the team could focus on:
+With the old code quarantined, I could focus on:
 - IR optimization
-- JIT compilation (future)
-- New language features via IR only
+- Maybe JIT someday
+- New features go straight to IR
 - Performance improvements
 
-The quarantine drew a clear line: **IR is the future. Everything else is history.**
+The quarantine drew the line: **IR is the future. Everything else is history.**
 
 ---
 
 *Previous: [Chapter 8: IR Revolution](Journey-08-IR-Revolution)*
-*Next: [Chapter 10: Human Moments](Journey-10-Human-Moments) - The emotional journey behind the code*
+*Next: [Chapter 10: Human Moments](Journey-10-Human-Moments) - The emotional bits*
