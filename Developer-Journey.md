@@ -2,7 +2,7 @@
 
 I built a JavaScript engine. In C#. From scratch.
 
-So, why? Basically just wanted to see if I could.
+Why? I wanted to see if I could.
 
 ## How It Started
 

@@ -8,7 +8,7 @@ I was messing around in the OTelMCP project when the thought hit me: what if I b
 
 Not a wrapper around V8 or anything sensible like that. A real interpreter. From scratch. In C#.
 
-OK, my thinking was simple. Lisp interpreters are elegant - basically just cons cells and recursion. JavaScript is just... syntax sugar over objects and functions, right?
+My thinking was simple. Lisp interpreters are elegant - cons cells and recursion. JavaScript is just... syntax sugar over objects and functions, right?
 
 So, what if we:
 

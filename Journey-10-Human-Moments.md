@@ -16,7 +16,7 @@ a5b16675 works
 
 No explanation needed. After hours of "why doesn't this work?", when the tests finally go green, sometimes you just type "works" and hit enter.
 
-Basically just relief, distilled into five characters.
+Pure relief, distilled into five characters.
 
 ## The Breakthrough
 
@@ -45,7 +45,7 @@ The dot commit says:
 - "I'm in the middle of something"
 - "The message doesn't matter right now"
 
-Basically just a developer grunt. Acknowledging the moment without explaining it.
+A developer grunt. Acknowledging the moment without explaining it.
 
 ## The WIP Trail
 

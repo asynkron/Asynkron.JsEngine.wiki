@@ -20,7 +20,7 @@ The AST evaluators? Time for them to go.
 
 **But:** I didn't delete them. That felt... wrong. They worked. They taught me things. They might be useful for debugging weird IR bugs later.
 
-So, I quarantined them. Basically just moved them to a `Legacy` namespace with `[Obsolete]` attributes.
+So I quarantined them. Moved them to a `Legacy` namespace with `[Obsolete]` attributes.
 
 ## The Commit
 
@@ -148,7 +148,7 @@ I let AI agents constantly clean the codebase:
 4. If less, keep it
 5. Repeat
 
-No grand plans. No architectural debates. Basically just continuous small improvements. Like a Roomba for code. :-)
+No grand plans. No architectural debates. Just continuous small improvements. Like a Roomba for code.
 
 ### The Results
 
