@@ -119,6 +119,37 @@ Either I'm remarkably professional under pressure, or I know git history is perm
 
 Probably both.
 
+## GitHub as External Brain
+
+Here's a problem with agentic development: AI agents don't remember.
+
+Each session starts fresh. That breakthrough your agent had yesterday? Gone. The hypothesis it ruled out? Forgotten. The pattern it discovered? Lost.
+
+I needed persistent memory. Something that survives session restarts. Something searchable.
+
+The solution was obvious: GitHub Issues.
+
+```bash
+gh issue create --title "AgentContext: IR slot allocation bug" --body "..."
+```
+
+The `AgentContext:` prefix marks agent memory. Every important discovery, every failing test pattern, every architectural decision - dumped into an issue.
+
+- Failing test? Create an issue
+- New hypothesis? Update the issue
+- Breakthrough? Document it
+- Session ending? Brain dump to GitHub
+
+The agents got `gh` CLI access. Now they can:
+- Search past findings
+- Update their context
+- Leave notes for future sessions
+- Track what's been tried
+
+GitHub Issues became the project's external brain. Not just for me - for the AI agents too.
+
+It's a hack. It works.
+
 ## The Emotional Timeline
 
 **November 2025: Genesis Energy**

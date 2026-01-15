@@ -106,7 +106,51 @@ The migration didn't break anything significant. Good.
 
 ## The Cleanup Sprint
 
-With the legacy code safely quarantined, I could clean house:
+With the legacy code safely quarantined, I could clean house.
+
+But cleaning a codebase this size? You need tools.
+
+### The Roslyn Hammer
+
+First, I cranked Roslyn diagnostics to maximum pain:
+
+- Unused variable? **Error**
+- Unused method? **Error**
+- Wrong nullability? **Warning**
+- Possible null dereference? **Error**
+
+The IDE lit up like a Christmas tree. Yellow and red everywhere.
+
+Annoying? Absolutely. But it forces you to fix things *now* instead of "later" (which means never).
+
+### The Duplication Problem
+
+Standard code duplication analyzers are slow. Minutes for a large codebase. When you need a quick feedback loop during cleanup, minutes is unacceptable.
+
+So I built [Asynkron.QuickDup](https://github.com/asynkron/Asynkron.QuickDup):
+
+```bash
+$ quickdup --path src/Asynkron.JsEngine --ext .cs --min 2
+Found 3 duplications in 487ms
+```
+
+**487ms** for 100,000+ lines of code.
+
+Fast enough to run on every commit. Fast enough to actually use. Fast enough for AI agents in their workflow.
+
+### The Ralph Wiggum Method
+
+I let AI agents constantly clean the codebase:
+
+1. Find something smelly
+2. Fix it
+3. Check: more or less code after the fix?
+4. If less, keep it
+5. Repeat
+
+No grand plans. No architectural debates. Just continuous small improvements. Like a Roomba for code.
+
+### The Results
 
 **PR #564: "Clean up code"**
 - Killed duplicate code

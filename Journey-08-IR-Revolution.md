@@ -169,6 +169,40 @@ This was the moment IR became real.
 
 The numbers speak for themselves.
 
+## But How Do You Know?
+
+Here's the thing about performance claims: they're worthless without measurement.
+
+"IR is faster" - how do you know? "This optimization helps" - prove it.
+
+I needed visibility. Not just for me - for my AI agents too. When an agent asks "why is this slow?", it needs to actually *see* the answer. No screenshots, no GUIs.
+
+## Building the Profiler
+
+So I built one: [Asynkron.Profiler](https://github.com/asynkron/Asynkron.Profiler)
+
+A terminal-based profiler that shows:
+- CPU hotspots
+- Memory allocations
+- Exception counts
+- Lock contention
+
+```
+┌─────────────────────────────────────────────────────┐
+│  CPU Hotspots                                       │
+├─────────────────────────────────────────────────────┤
+│  ExecutionPlanRunner.Run         45.2%   ████████  │
+│  JsValue.Add                     12.1%   ██        │
+│  PropertyDescriptor.Get           8.3%   █         │
+└─────────────────────────────────────────────────────┘
+```
+
+Text output. Parseable. AI-readable.
+
+This is how I validated the IR performance claims. Not "it feels faster" but "here's the profile, here's the hotspot, here's the improvement."
+
+In the agentic era, your tools need to work for agents too.
+
 ## Instruction Optimization
 
 Once everything was IR, optimization became possible:

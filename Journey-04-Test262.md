@@ -170,11 +170,45 @@ Every percentage point was earned through spec reading and careful fixes.
 4. **Enumeration order matters** - Yes, it's specified
 5. **The spec is the source of truth** - When in doubt, read the spec
 
+## The Infrastructure Problem
+
+Here's what nobody tells you about 93,000 tests: some of them are broken. Not wrong - *broken*.
+
+- Tests that hang forever (infinite loops in unimplemented features)
+- Tests that recurse into StackOverflow
+- Tests that allocate until OOM kills your process
+- Tests that just... never return
+
+Run `dotnet test` on 93,000 tests? The process dies. Which test killed it? Good luck finding out.
+
+Standard test runners assume tests behave. These don't.
+
+## Building the TestRunner
+
+So I built one: [Asynkron.TestRunner](https://github.com/asynkron/Asynkron.TestRunner)
+
+The design:
+1. **Isolated workers** - Each test batch runs in a separate process
+2. **Completion tracking** - Know exactly which tests finished
+3. **Suspect detection** - When a worker dies, flag which tests were running
+4. **Isolation reruns** - Run suspects one-by-one until you find the killer
+
+```
+Batch 1: 500 tests → 498 completed, 2 suspects
+Running suspects in isolation...
+  async-generator-finally.js    → TIMEOUT (30s)
+  recursive-proxy-trap.js       → STACKOVERFLOW
+```
+
+Now when a test kills my process, I know *which* test. That's the difference between "the tests are broken" and "test #47,823 has an infinite loop."
+
+This is what agentic development looks like: you hit a wall, you build a tool, you keep moving.
+
 ## The North Star
 
-Test262 became our north star. Not "does it feel right?" but "does Test262 pass?"
+Test262 became my north star. Not "does it feel right?" but "does Test262 pass?"
 
-If the test passes, the feature is correct. If the test fails, we're wrong. No debate, no intuition, just compliance.
+If the test passes, the feature is correct. If the test fails, I'm wrong. No debate, no intuition, just compliance.
 
 It's humbling. It's also incredibly valuable.
 

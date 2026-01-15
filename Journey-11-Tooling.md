@@ -1,176 +1,123 @@
-# Chapter 11: Tooling
+# Chapter 11: Build What You Need
 
-*The tools I built to build the tools*
+*The agentic era changes everything*
 
-## The Problem
+## The Pattern
 
-Building a JavaScript engine is one thing. Building it *well* is another.
+Throughout this journey, a pattern emerged:
 
-How do you:
-- Ensure performance when you're changing everything constantly?
-- Run 93,000 tests when some hang, crash, or OOM-kill your process?
-- Keep code quality high when you're shipping fast?
-- Track what's done, what's broken, what's next?
+1. Hit a wall
+2. Realize existing tools don't solve it
+3. Build a tool
+4. Keep moving
 
-The answer: build more tools.
+This happened four times:
 
-## 1. Performance: Asynkron.Profiler
+| Wall | Tool | Chapter |
+|------|------|---------|
+| 93k tests killing my process | [Asynkron.TestRunner](https://github.com/asynkron/Asynkron.TestRunner) | [Test262](Journey-04-Test262) |
+| "Is it actually faster?" | [Asynkron.Profiler](https://github.com/asynkron/Asynkron.Profiler) | [IR Revolution](Journey-08-IR-Revolution) |
+| Slow duplication detection | [Asynkron.QuickDup](https://github.com/asynkron/Asynkron.QuickDup) | [AST Quarantine](Journey-09-AST-Quarantine) |
+| Agents forgetting everything | GitHub Issues as memory | [Human Moments](Journey-10-Human-Moments) |
 
-**Repo:** [github.com/asynkron/Asynkron.Profiler](https://github.com/asynkron/Asynkron.Profiler)
+Each tool was built because I needed it *right now*. Not hypothetically. Not "someday." Now.
 
-How do you ensure performance on a massive undertaking like a JavaScript runtime?
+## The Agentic Difference
 
-You measure. Constantly.
+Here's what's different about building with AI agents:
 
-I built a terminal-based profiler that both I and my AI agents can use. No GUI needed. Just text output showing:
-- CPU hotspots
-- Memory allocations
-- Exception counts
-- Lock contention
+### Tools Need New Interfaces
 
-```
-┌─────────────────────────────────────────────────────┐
-│  CPU Hotspots                                       │
-├─────────────────────────────────────────────────────┤
-│  ExecutionPlanRunner.Run         45.2%   ████████  │
-│  JsValue.Add                     12.1%   ██        │
-│  PropertyDescriptor.Get           8.3%   █         │
-└─────────────────────────────────────────────────────┘
-```
+Traditional tools assume a human at a GUI. Agents need:
+- Text output (not graphs)
+- CLI interfaces (not windows)
+- Parseable results (not pretty reports)
+- Fast feedback (not "run overnight")
 
-When an AI agent asks "why is this slow?", it can actually *see* the answer. No screenshots, no GUIs, just data.
+The profiler outputs text. QuickDup runs in 500ms. The test runner reports in machine-readable format. All designed for agents to consume.
 
-## 2. Testing: Asynkron.TestRunner
+### Speed Matters More
 
-**Repo:** [github.com/asynkron/Asynkron.TestRunner](https://github.com/asynkron/Asynkron.TestRunner)
+An agent in a tight loop doesn't have patience. If duplication detection takes 5 minutes, the agent won't use it. If profiling requires a GUI, the agent can't see it.
 
-How do you test a codebase with 93,000+ tests when:
-- Some features aren't implemented yet
-- Some tests hang forever
-- Some recurse into StackOverflow
-- Some OOM-kill the entire test process
+Speed isn't a nice-to-have. It's the difference between "useful tool" and "theoretical capability."
 
-Standard test runners don't handle this. They just... die.
+### Memory is External
 
-So I built an isolated test coordinator:
+Agents don't remember between sessions. Every session starts fresh.
 
-1. **Isolated workers** - Tests run in separate processes
-2. **Subset execution** - Run batches, not everything at once
-3. **Completion tracking** - Know which tests actually finished
-4. **Suspect identification** - Flag tests that might have caused crashes
-5. **Isolation reruns** - Run suspect tests one-by-one until you find the culprit
+The solution: external memory. GitHub Issues. Searchable, persistent, accessible via CLI.
 
-```
-Test Batch 1: 500 tests → 498 passed, 2 suspects
-Running suspects in isolation...
-  - async-generator-finally.js → TIMEOUT (30s)
-  - recursive-proxy-trap.js → STACKOVERFLOW
-```
+It's not elegant. But elegant doesn't matter. Working matters.
 
-When a test kills your process, you need to know *which* test. This finds them.
+## The Philosophy
 
-## 3. Code Quality
+**If you need it, build it.**
 
-### 3.1 Roslyn Diagnostics Cranked to 11
+This isn't new advice. But the agentic era makes it more urgent:
 
-I tweaked almost all Roslyn diagnostic checks to error level:
+- Agents hit walls faster (they try more things)
+- Agents can't "work around" missing tools (they lack human intuition)
+- Agents need specific interfaces (text, CLI, fast)
 
-- Unused variable? **Error**
-- Unused method? **Error**
-- Wrong nullability on a reference type? **Warning**
-- Possible null dereference? **Error**
+When an agent hits a wall, you have two choices:
+1. Accept the limitation
+2. Build a tool
 
-The IDE was filled with yellow and red markers. Everywhere.
+I chose option 2. Four times.
 
-This sounds annoying. It is. It's also the only way to keep a fast-moving codebase clean. Fix it now or don't commit.
+## What I Built
 
-### 3.2 Standard Tools
+### Asynkron.TestRunner
+**Problem:** 93,000 tests, some hang, some crash, some OOM-kill the process.
+**Solution:** Isolated workers, suspect detection, automatic reruns.
+**Time to build:** A few days.
+**Value:** Enabled the entire Test262 compliance effort.
 
-Every tool I could find:
+### Asynkron.Profiler
+**Problem:** Need to measure performance, agents can't use GUIs.
+**Solution:** Terminal-based profiler with text output.
+**Time to build:** A weekend.
+**Value:** Every performance claim is now backed by data.
 
-- **dotnet format** - Consistent formatting
-- **Roslynator fix** - Auto-fix common issues
-- **JetBrains Rider MCP** - IDE-level analysis from the command line
+### Asynkron.QuickDup
+**Problem:** Code duplication analyzers are too slow for feedback loops.
+**Solution:** Ultra-fast detection in <500ms.
+**Time to build:** A couple days.
+**Value:** Runs on every commit, catches duplication early.
 
-Run them all. Every commit. No exceptions.
-
-### 3.3 Code Duplication: Asynkron.QuickDup
-
-**Repo:** [github.com/asynkron/Asynkron.QuickDup](https://github.com/asynkron/Asynkron.QuickDup)
-
-Standard code duplication analyzers are slow. Like, really slow. Minutes for a large codebase.
-
-When you need a quick feedback loop, minutes is unacceptable.
-
-So I built QuickDup - an ultra-fast duplication detector:
-
-```bash
-$ quickdup --path src/Asynkron.JsEngine --ext .cs --min 2
-Found 3 duplications in 487ms
-```
-
-**487ms** for 100,000+ lines of code.
-
-Fast enough to run on every commit. Fast enough for AI agents to use in their workflow. Fast enough to actually use.
-
-### 3.4 AI Agents: Ralph Wiggum Style
-
-Let agents constantly clean the codebase:
-
-1. Find something smelly
-2. Fix it
-3. Check: do we have more or less code after the fix?
-4. If less, keep it
-5. Repeat
-
-No grand plans. No architectural debates. Just continuous small improvements. Like a Roomba for code.
-
-## 4. Task Management: GitHub as Brain
-
-How do you track what's done, where to go next, how everything fits together?
-
-I gave my AI agents access to `gh` CLI. Everything goes to GitHub Issues:
-
-- **Failing test?** Create an issue
-- **New idea?** Create an issue
-- **Merged PR?** Update related issues
-- **Agent discovers something important?** Brain dump to an issue
-
-```bash
-gh issue create --title "AgentContext: IR slot allocation bug" --body "..."
-```
-
-The `AgentContext:` prefix marks agent memory. It's persistent. It survives session restarts. It's searchable.
-
-GitHub Issues became the project's external brain. Not just for humans - for AI agents too.
+### GitHub as Agent Memory
+**Problem:** Agents forget everything between sessions.
+**Solution:** `gh` CLI access, `AgentContext:` issue convention.
+**Time to build:** Hours (it's just a convention).
+**Value:** Persistent memory across sessions.
 
 ## The Meta-Lesson
 
 Building a JavaScript engine required building:
+- A test infrastructure
 - A profiler
-- A test runner
 - A duplication detector
-- A workflow around GitHub Issues
+- A memory system
 
 The tools to build the thing were themselves a project.
 
-Is this over-engineering? Maybe. But when you're moving fast with AI agents, you need:
-- **Visibility** into performance (Profiler)
-- **Resilience** in testing (TestRunner)
-- **Speed** in quality checks (QuickDup)
-- **Memory** across sessions (GitHub Issues)
+Is this over-engineering? No. It's the cost of moving fast with agents.
 
-Standard tools weren't enough. So I built what I needed.
+Traditional development: hit a wall, work around it, move on.
+Agentic development: hit a wall, build a tool, move faster.
+
+The second approach compounds. Each tool makes the next phase easier. The test runner enabled Test262. The profiler enabled IR optimization. QuickDup enabled cleanup. GitHub memory enabled continuity.
+
+## The Question
+
+Next time you hit a wall, ask yourself:
+
+*Is this wall worth building a tool to break through?*
+
+If the answer is yes, build it. Don't wait. Don't hope. Build.
 
 How hard can it be?
-
-## Lessons
-
-1. **Measure what matters** - If you can't see performance, you can't improve it
-2. **Isolate the chaos** - Tests that crash need isolation, not hope
-3. **Speed enables habits** - A 5-minute duplication check won't get run; a 500ms one will
-4. **AI agents need tools too** - Terminal-friendly output, CLI access, persistent memory
-5. **Build what you need** - Sometimes the right tool doesn't exist yet
 
 ---
 

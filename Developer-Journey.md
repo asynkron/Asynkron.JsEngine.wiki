@@ -54,7 +54,7 @@ Jan 2026     "It actually works now"
 - **[Chapter 10: Human Moments](Journey-10-Human-Moments)** - "works" commits and other signs of sanity loss
 
 ### The Meta Game
-- **[Chapter 11: Tooling](Journey-11-Tooling)** - The tools I built to build the tools
+- **[Chapter 11: Build What You Need](Journey-11-Tooling)** - If you need it, build it (the agentic era philosophy)
 
 ## The Numbers
 
