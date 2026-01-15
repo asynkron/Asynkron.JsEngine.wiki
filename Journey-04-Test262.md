@@ -44,11 +44,11 @@ Then I ran the tests.
 
 ## The First Run
 
-Results: **~40% passing**
+I don't remember the exact number. What I remember is the feeling.
 
-Forty percent. Less than half.
+The Language Tests alone are 43,000 tests. My "working" JavaScript engine? It was wrong about *most* of JavaScript.
 
-My "working" JavaScript engine was wrong about more than half of JavaScript.
+A lot of red. A lot of humility.
 
 ## Categories of Wrong
 
@@ -152,15 +152,11 @@ For each "why would anyone write this?" there's a Test262 test asserting the cor
 
 ## Progress Over Time
 
-| Date | Passing | Notes |
-|------|---------|-------|
-| Nov 11 | ~40% | Initial run |
-| Nov 21 | ~55% | Variable fixes |
-| Dec 9 | ~65% | Object/iteration fixes |
-| Dec 31 | ~75% | Iterator compliance |
-| Jan 2026 | ~80%+ | Ongoing |
+Every fix moved the needle. Some fixes were worth one test. Some were worth hundreds.
 
-Every percentage point was earned through spec reading and careful fixes.
+The commit messages tell the story: "fix 262", "Fix variable statement", "Fix for-in enumeration per spec", "Fix ArrayIteratorPrototype spec compliance"...
+
+Each one a small victory. Each one earned through spec reading and careful implementation.
 
 ## What I Learned
 
