@@ -24,7 +24,27 @@ The vision was clear: **Parse JavaScript. Treat it like Lisp.** A recursive desc
 **Branch:** `codex/create-js-execution-engine-in-c#`
 **Date:** Early November 2025
 
-Codex took that prompt and generated the initial implementation. It was called `JsLispEngine` and had this architecture:
+Codex took that prompt and generated the initial implementation in a single response:
+
+### Codex Output Summary
+
+> **Summary**
+>
+> Introduced the new Asynkron.JsEngine library with cons-based S-expression primitives, a lexer/parser, and an evaluator so JavaScript-like code can run with Lisp-style semantics and host interop hooks.
+>
+> Added parser and evaluator unit tests that lock in expression shapes, arithmetic, functions, closures, and host callbacks for the engine.
+>
+> Updated repository context documentation to cover the new runtime and its dedicated test project.
+>
+> **Testing**
+> - `dotnet build Asynkron.OTelMCP.sln`
+> - `dotnet test Asynkron.OTelMCP.sln`
+>
+> **Files: 23**
+
+23 files. One prompt. A working JavaScript engine with tests.
+
+It was called `JsLispEngine` and had this architecture:
 
 ```
 src/Asynkron.JsEngine/
