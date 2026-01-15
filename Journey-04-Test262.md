@@ -1,6 +1,6 @@
 # Chapter 4: Test262
 
-*November 2025 - 80,000 ways to learn you're wrong*
+*November 2025 - 93,000 ways to learn you're wrong*
 
 ## The Reality Check
 
@@ -11,10 +11,10 @@ Then I discovered Test262.
 Test262 is the official ECMAScript conformance test suite. Maintained by TC39, the committee that designs JavaScript. It has tests for... everything.
 
 ```
-80,822 test files
+93,000+ test files
 ```
 
-Eighty. Thousand. Tests.
+Ninety-three. Thousand. Tests.
 
 Each one a tiny JavaScript program that either passes or fails. Each one a statement about what JavaScript *should* do.
 
