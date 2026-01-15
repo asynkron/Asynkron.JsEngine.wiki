@@ -4,9 +4,11 @@
 
 ## The Problem
 
-Okay so the basic engine worked. Functions, closures, objects, prototypes - all good. Then someone (me) decided we needed async/await support.
+OK so the basic engine worked. Functions, closures, objects, prototypes - all good.
 
-How hard can it be? It's just syntax sugar over Promises, right?
+Then someone (me) decided we needed async/await support.
+
+How hard can it be? It's basically just syntax sugar over Promises, right?
 
 Wrong. So very wrong.
 
@@ -14,7 +16,9 @@ The problem: in a tree-walking interpreter, how do you pause execution mid-funct
 
 ## Enter CPS
 
-CPS stands for Continuation-Passing Style. The idea is: instead of returning values, you pass a "continuation" - a function that receives the result and does whatever comes next.
+CPS stands for Continuation-Passing Style.
+
+The idea: instead of returning values, you pass a "continuation" - basically just a function that receives the result and does whatever comes next.
 
 ```javascript
 // Normal style
@@ -61,7 +65,11 @@ function fetchBoth() {
 
 Each `await` becomes a `.then()`. The transformation threads continuations through the entire function body.
 
+Nice, right?
+
 ## Implementation
+
+**But:** the code got... complicated.
 
 The CPS transformer walked the S-expression AST and rewrote async functions:
 
@@ -77,7 +85,7 @@ public Cons TransformAsyncFunction(Cons asyncFunc)
 }
 ```
 
-The code got... complicated. Every control flow construct needed special handling:
+Every control flow construct needed special handling:
 - `if` statements with awaits in both branches
 - loops with awaits in the body
 - try/catch with awaits in the try block AND the catch block
@@ -105,7 +113,7 @@ public class EventQueue
 }
 ```
 
-Microtasks (Promise continuations) get processed before macrotasks (setTimeout). Getting this order right took longer than I'd like to admit.
+Microtasks (Promise continuations) get processed before macrotasks (setTimeout). Getting this order right took longer than I'd like to admit. :-)
 
 ## setTimeout/setInterval
 
@@ -143,11 +151,13 @@ The CPS approach had problems:
 3. **Debugging** - Good luck tracing through transformed code
 4. **Performance** - All that closure allocation adds up
 
-It worked. But I wasn't happy with it. This would get rewritten (Chapter 7 spoiler).
+So, it worked. But I wasn't happy with it.
 
-## Lessons Learned
+This would get rewritten (Chapter 7 spoiler).
 
-- Async is not "just syntax sugar" - it fundamentally changes execution flow
+## Lessons
+
+- Async is *not* "just syntax sugar" - it fundamentally changes execution flow
 - CPS is powerful but has costs
 - The ECMAScript spec for Promises is... thorough (and humbling)
 - Sometimes "it works" is good enough to ship, but not good enough to keep
@@ -156,3 +166,5 @@ It worked. But I wasn't happy with it. This would get rewritten (Chapter 7 spoil
 
 *Previous: [Chapter 1: Genesis](Journey-01-Genesis)*
 *Next: [Chapter 3: Generators](Journey-03-Generators) - Where state machines enter the chat*
+
+//Roger

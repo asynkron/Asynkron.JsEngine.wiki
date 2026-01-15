@@ -91,7 +91,7 @@ switch (node)
 }
 ```
 
-The compiler became my friend instead of my enemy.
+Nice, right? The compiler became my friend instead of my enemy.
 
 ## The Node Hierarchy
 
@@ -125,7 +125,9 @@ Clean. Obvious. Maintainable.
 
 ## What Broke
 
-Nothing! That's the point of running both paths in parallel. Every test passed on both implementations before we removed the old code.
+Nothing!
+
+That's the point of running both paths in parallel. Every test passed on both implementations before we removed the old code.
 
 Is parallel implementation more work? Yes. Does it prevent production disasters? Also yes.
 
@@ -143,12 +145,12 @@ Not a huge win, but every bit helps.
 
 We lost the Cons cells but kept the Lisp philosophy:
 
-- Pattern matching on node types (like Lisp special forms)
+- Pattern matching on node types (basically just Lisp special forms)
 - Recursive descent evaluation
 - Environment chains for scoping
 - Closures capture their lexical environment
 
-The TypedAST is just a Lisp evaluator in a type-safe trench coat.
+So, the TypedAST is basically just a Lisp evaluator in a type-safe trench coat. :-)
 
 ## Lessons
 
@@ -157,9 +159,11 @@ The TypedAST is just a Lisp evaluator in a type-safe trench coat.
 3. **Parallel migration works** - Run both, compare, then switch
 4. **C# records are perfect for AST** - Immutable, pattern-matchable, concise
 
-The migration took weeks. It was worth every hour.
+In short: the migration took weeks. It was worth every hour.
 
 ---
 
 *Previous: [Chapter 4: Test262](Journey-04-Test262)*
 *Next: [Chapter 6: Source Generators](Journey-06-Source-Generators) - Making the compiler do the boring work*
+
+//Roger

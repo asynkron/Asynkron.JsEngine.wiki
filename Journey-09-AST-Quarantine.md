@@ -4,31 +4,29 @@
 
 ## The Situation
 
-I had two execution paths running in parallel:
+OK, I had two execution paths running in parallel:
 - The old tree-walking AST evaluator
 - The new IR-based system
 
 Both worked. Both passed tests. Both required maintenance.
 
-This was dumb. Pick one. Ship it.
+This was dumb. So, pick one. Ship it.
 
 ## The Decision
 
-IR won. It was faster, cleaner, and unified async/generators/sync into one model.
+IR won. Faster, cleaner, unified async/generators/sync into one model.
 
 The AST evaluators? Time for them to go.
 
-But I didn't delete them. That felt... wrong. They worked. They taught me things. They might be useful for debugging weird IR bugs later.
+**But:** I didn't delete them. That felt... wrong. They worked. They taught me things. They might be useful for debugging weird IR bugs later.
 
-So I quarantined them.
+So, I quarantined them. Basically just moved them to a `Legacy` namespace with `[Obsolete]` attributes.
 
 ## The Commit
 
 **Commit:** `242a58fd`
 **Message:** "Quarantine AST evaluators to Legacy namespace (#550)"
 **Damage:** 84 files moved
-
-Everything got the `[Obsolete]` attribute:
 
 ```csharp
 namespace Asynkron.JsEngine.Ast.Legacy
@@ -41,7 +39,7 @@ namespace Asynkron.JsEngine.Ast.Legacy
 }
 ```
 
-Try to use them? Compiler warning. Accidentally depend on them? Compiler warning. The compiler became the bouncer.
+Try to use them? Compiler warning. Accidentally depend on them? Compiler warning. The compiler became the bouncer. Nice, right?
 
 ## What Moved
 
@@ -57,7 +55,7 @@ src/Asynkron.JsEngine/Ast/Legacy/
 ├── ... (84 files total)
 ```
 
-84 files. Moved, not deleted. They still exist. They just live in the `Legacy` namespace now, quietly judging the new code.
+84 files. Moved, not deleted. They still exist. They just live in the `Legacy` namespace now, quietly judging the new code. :-)
 
 ## The New World
 
@@ -102,13 +100,13 @@ The 6 failures were edge cases I was actively working:
 - Async generators with finally
 - Eval weirdness
 
-The migration didn't break anything significant. Good.
+The migration didn't break anything significant.
 
 ## The Cleanup Sprint
 
-With the legacy code safely quarantined, I could clean house.
+OK, with the legacy code safely quarantined, I could clean house.
 
-But cleaning a codebase this size? You need tools.
+**But:** cleaning a codebase this size? You need tools.
 
 ### The Roslyn Hammer
 
@@ -121,13 +119,13 @@ First, I cranked Roslyn diagnostics to maximum pain:
 
 The IDE lit up like a Christmas tree. Yellow and red everywhere.
 
-Annoying? Absolutely. But it forces you to fix things *now* instead of "later" (which means never).
+Annoying? Absolutely. **But:** it forces you to fix things *now* instead of "later" (which means never).
 
 ### The Duplication Problem
 
 Standard code duplication analyzers are slow. Minutes for a large codebase. When you need a quick feedback loop during cleanup, minutes is unacceptable.
 
-So I built [Asynkron.QuickDup](https://github.com/asynkron/Asynkron.QuickDup):
+So, I built [Asynkron.QuickDup](https://github.com/asynkron/Asynkron.QuickDup):
 
 ```bash
 $ quickdup --path src/Asynkron.JsEngine --ext .cs --min 2
@@ -137,6 +135,8 @@ Found 3 duplications in 487ms
 **487ms** for 100,000+ lines of code.
 
 Fast enough to run on every commit. Fast enough to actually use. Fast enough for AI agents in their workflow.
+
+In the agentic era, your tools need to work for agents too.
 
 ### The Ralph Wiggum Method
 
@@ -148,7 +148,7 @@ I let AI agents constantly clean the codebase:
 4. If less, keep it
 5. Repeat
 
-No grand plans. No architectural debates. Just continuous small improvements. Like a Roomba for code.
+No grand plans. No architectural debates. Basically just continuous small improvements. Like a Roomba for code. :-)
 
 ### The Results
 
@@ -173,20 +173,14 @@ Each cleanup PR made the IR path cleaner. No more "but this might be used by the
 1. **Quarantine beats delete** - Keep the knowledge, prevent accidents
 2. **One path is simpler** - Dual maintenance is expensive
 3. **`[Obsolete]` works** - Compiler warnings prevent drift
-4. **Namespace isolation is clear** - `Legacy` says what it means
+4. **Fast tools get used** - Slow tools get ignored
 5. **Tests validate everything** - 2,764 passing tests = confidence
 
-## What's Next
-
-With the old code quarantined, I could focus on:
-- IR optimization
-- Maybe JIT someday
-- New features go straight to IR
-- Performance improvements
-
-The quarantine drew the line: **IR is the future. Everything else is history.**
+In short: IR is the future. Everything else is history.
 
 ---
 
 *Previous: [Chapter 8: IR Revolution](Journey-08-IR-Revolution)*
 *Next: [Chapter 10: Human Moments](Journey-10-Human-Moments) - The emotional bits*
+
+//Roger

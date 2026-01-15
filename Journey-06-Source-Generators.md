@@ -82,7 +82,7 @@ Write the logic. Skip the ceremony.
 
 ## How It Works
 
-Source generators are Roslyn plugins that run at compile time:
+Source generators are basically just Roslyn plugins that run at compile time:
 
 ```
 Your Code → Roslyn Compiler → Source Generator → Generated Code
@@ -214,9 +214,11 @@ All the locale handling, format strings, and options parsing in one place. The w
 3. **Attribute-based APIs are clean** - Mark it, it works
 4. **Consistency for free** - Generated code follows the same pattern every time
 
-Writing `Asynkron.JsEngine.Generators` took a couple days. It's saved weeks of boilerplate since.
+In short: writing `Asynkron.JsEngine.Generators` took a couple days. It's saved weeks of boilerplate since.
 
 ---
 
 *Previous: [Chapter 5: TypedAST](Journey-05-TypedAST)*
 *Next: [Chapter 7: Async Remake](Journey-07-Async-Remake) - Time to admit CPS wasn't cutting it*
+
+//Roger

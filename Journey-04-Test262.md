@@ -60,7 +60,7 @@ A lot of red. A lot of humility.
 for (const x of undefined) { }
 ```
 
-Close! But the spec says TypeError. The test says TypeError. I was wrong.
+Close! **But:** the spec says TypeError. The test says TypeError. I was wrong.
 
 ### Wrong Coercion
 
@@ -97,7 +97,7 @@ The spec has *opinions* about shadowing.
 
 ## The Fix Parade
 
-Each failure spawned a fix. Some examples:
+Each failure spawned a fix:
 
 | Date | Commit | Tests Fixed |
 |------|--------|-------------|
@@ -158,17 +158,9 @@ The commit messages tell the story: "fix 262", "Fix variable statement", "Fix fo
 
 Each one a small victory. Each one earned through spec reading and careful implementation.
 
-## What I Learned
-
-1. **Intuition lies** - What "should" happen often isn't what the spec says
-2. **Edge cases matter** - The spec covers every corner
-3. **Error types matter** - TypeError vs ReferenceError vs SyntaxError
-4. **Enumeration order matters** - Yes, it's specified
-5. **The spec is the source of truth** - When in doubt, read the spec
-
 ## The Infrastructure Problem
 
-Here's what nobody tells you about 93,000 tests: some of them are broken. Not wrong - *broken*.
+OK, here's what nobody tells you about 93,000 tests: some of them are broken. Not wrong - *broken*.
 
 - Tests that hang forever (infinite loops in unimplemented features)
 - Tests that recurse into StackOverflow
@@ -181,7 +173,7 @@ Standard test runners assume tests behave. These don't.
 
 ## Building the TestRunner
 
-So I built one: [Asynkron.TestRunner](https://github.com/asynkron/Asynkron.TestRunner)
+So, I built one: [Asynkron.TestRunner](https://github.com/asynkron/Asynkron.TestRunner)
 
 The design:
 1. **Isolated workers** - Each test batch runs in a separate process
@@ -196,7 +188,9 @@ Running suspects in isolation...
   recursive-proxy-trap.js       → STACKOVERFLOW
 ```
 
-Now when a test kills my process, I know *which* test. That's the difference between "the tests are broken" and "test #47,823 has an infinite loop."
+Now when a test kills my process, I know *which* test.
+
+That's the difference between "the tests are broken" and "test #47,823 has an infinite loop."
 
 This is what agentic development looks like: you hit a wall, you build a tool, you keep moving.
 
@@ -206,9 +200,11 @@ Test262 became my north star. Not "does it feel right?" but "does Test262 pass?"
 
 If the test passes, the feature is correct. If the test fails, I'm wrong. No debate, no intuition, just compliance.
 
-It's humbling. It's also incredibly valuable.
+In short: humbling, but incredibly valuable.
 
 ---
 
 *Previous: [Chapter 3: Generators](Journey-03-Generators)*
 *Next: [Chapter 5: TypedAST](Journey-05-TypedAST) - Time to grow up and use types*
+
+//Roger

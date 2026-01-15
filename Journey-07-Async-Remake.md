@@ -63,7 +63,9 @@ public class AwaitScheduler
 }
 ```
 
-The microtask/macrotask ordering is critical. JavaScript developers expect Promise `.then()` callbacks to run before `setTimeout` callbacks. Getting this wrong breaks real code.
+The microtask/macrotask ordering is critical. JavaScript developers expect Promise `.then()` callbacks to run before `setTimeout` callbacks.
+
+Getting this wrong breaks real code.
 
 ### JsValueCache
 
@@ -102,7 +104,7 @@ Small optimization, but `0`, `1`, `-1` show up constantly. Why allocate them eve
 
 Creating a new realm (the JavaScript global environment) was slow. We were building all the intrinsics from scratch each time.
 
-Solution: pre-build everything once, then clone:
+So, pre-build everything once, then clone:
 
 ```csharp
 public class BaseRealmSnapshot
@@ -147,6 +149,8 @@ for await (const page of fetchPages()) {
 ```
 
 Each `yield` suspends. Each `await` suspends. Both work correctly, independently.
+
+Nice, right?
 
 The implementation:
 
@@ -193,7 +197,7 @@ await using (const connection = await connect()) {
 } // await connection[Symbol.asyncDispose]()
 ```
 
-Modern JavaScript features. Because why not?
+Modern JavaScript features. Because why not? :-)
 
 ## The Results
 
@@ -209,9 +213,11 @@ Was it 8,000+ lines of work? Yes. Was it worth it? Absolutely.
 1. **Rewrites can be worth it** - When the architecture is fighting you, fix the architecture
 2. **Cache what you can** - Small values, intrinsics, anything repeated
 3. **Event loop ordering matters** - Microtasks before macrotasks, always
-4. **Ship, then improve** - CPS shipped, async remake shipped later. Both were valid choices at the time.
+4. **Ship, then improve** - CPS shipped, async remake shipped later. Both were valid choices at the time
 
 ---
 
 *Previous: [Chapter 6: Source Generators](Journey-06-Source-Generators)*
 *Next: [Chapter 8: IR Revolution](Journey-08-IR-Revolution) - Unifying everything into one model*
+
+//Roger

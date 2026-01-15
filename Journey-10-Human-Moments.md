@@ -16,7 +16,7 @@ a5b16675 works
 
 No explanation needed. After hours of "why doesn't this work?", when the tests finally go green, sometimes you just type "works" and hit enter.
 
-Pure relief, distilled into five characters.
+Basically just relief, distilled into five characters.
 
 ## The Breakthrough
 
@@ -29,7 +29,7 @@ All caps wasn't accidental. I found it:
 
 That error. That was the bug. Hours of hunting, and it was a stupid edge case with iterator chaining.
 
-When a mystery bug finally reveals itself? That feeling is better than coffee.
+When a mystery bug finally reveals itself? That feeling is better than coffee. :-)
 
 ## The Dot Commits
 
@@ -45,7 +45,7 @@ The dot commit says:
 - "I'm in the middle of something"
 - "The message doesn't matter right now"
 
-It's a developer grunt. Acknowledging the moment without explaining it.
+Basically just a developer grunt. Acknowledging the moment without explaining it.
 
 ## The WIP Trail
 
@@ -62,7 +62,7 @@ WIP commits are breadcrumbs. I was in the trenches, documenting findings as I we
 
 ## The Tournament
 
-A debugging methodology emerged:
+OK, a debugging methodology emerged:
 
 ```
 3cb2f235 Document Round 7 winner (t1) - 1 TDZ test fixed
@@ -72,7 +72,7 @@ f3fff461 Document Round 6 winner (t2) - 25+ tests fixed
 
 Multiple approaches competing. Each round tested different strategies. Winners declared by test fix count.
 
-Debugging as sport. And it worked.
+Debugging as sport. Nice, right?
 
 ## The Mystery: "ralph"
 
@@ -83,7 +83,7 @@ Buried in PR #564 - a serious cleanup PR - sits this one word.
 
 What is ralph? A person? A joke? A typo? A placeholder I forgot to update?
 
-I honestly don't remember. Every codebase needs at least one mystery.
+I honestly don't remember. Every codebase needs at least one mystery. :-)
 
 ## The Pool Debugging Saga
 
@@ -107,7 +107,7 @@ Commits like:
 
 Clean. Verify. Clean. Verify.
 
-There's a satisfaction in cleanup that rivals building new features. The code gets simpler with every commit. That feels good.
+There's a satisfaction in cleanup that rivals building new features. The code gets simpler with every commit.
 
 ## What's NOT In The History
 
@@ -117,11 +117,11 @@ I checked. Zero f-bombs. No profanity.
 
 Either I'm remarkably professional under pressure, or I know git history is permanent and public.
 
-Probably both.
+Probably both. :-)
 
 ## GitHub as External Brain
 
-Here's a problem with agentic development: AI agents don't remember.
+OK, here's a problem with agentic development: AI agents don't remember.
 
 Each session starts fresh. That breakthrough your agent had yesterday? Gone. The hypothesis it ruled out? Forgotten. The pattern it discovered? Lost.
 
@@ -148,7 +148,7 @@ The agents got `gh` CLI access. Now they can:
 
 GitHub Issues became the project's external brain. Not just for me - for the AI agents too.
 
-It's a hack. It works.
+It's a hack. **But:** it works.
 
 ## The Emotional Timeline
 
@@ -187,9 +187,9 @@ It's a hack. It works.
 
 Building a JavaScript engine in 2.5 months. How hard can it be?
 
-Pretty hard, as it turns out.
+Pretty hard, as it turns out. :-)
 
-But the commit history tells the whole story:
+**But:** the commit history tells the whole story:
 
 - **3,036 commits** of incremental progress
 - **"works" moments** of breakthrough
@@ -205,3 +205,5 @@ And honestly? I'd do it again.
 
 *Previous: [Chapter 9: AST Quarantine](Journey-09-AST-Quarantine)*
 *Next: [Chapter 11: Tooling](Journey-11-Tooling) - The tools I built to build the tools*
+
+//Roger

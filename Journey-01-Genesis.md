@@ -4,9 +4,13 @@
 
 ## The Prompt
 
-I was messing around in the OTelMCP project when the thought hit me: what if I built a JavaScript engine? Not a wrapper around V8 or anything sensible like that. A real interpreter. From scratch. In C#.
+I was messing around in the OTelMCP project when the thought hit me: what if I built a JavaScript engine?
 
-My thinking was simple. Lisp interpreters are elegant - just cons cells and recursion. JavaScript is just... syntax sugar over objects and functions, right? So what if we:
+Not a wrapper around V8 or anything sensible like that. A real interpreter. From scratch. In C#.
+
+OK, my thinking was simple. Lisp interpreters are elegant - basically just cons cells and recursion. JavaScript is just... syntax sugar over objects and functions, right?
+
+So, what if we:
 
 1. Parse JavaScript
 2. Convert it to S-expressions
@@ -24,19 +28,19 @@ That's it. That's the prompt that started everything.
 
 ## Codex Delivers
 
-I hit enter and waited. Codex came back with this:
+I hit enter and waited. Codex came back with:
 
 > **Summary**
 >
 > Introduced the new Asynkron.JsEngine library with cons-based S-expression primitives, a lexer/parser, and an evaluator so JavaScript-like code can run with Lisp-style semantics and host interop hooks.
 >
-> Added parser and evaluator unit tests that lock in expression shapes, arithmetic, functions, closures, and host callbacks for the engine.
->
 > **Files: 23**
 
 23 files. One prompt. A working JavaScript engine with tests.
 
-I'm not gonna lie, I was impressed. It even built and the tests passed. The original was called `JsLispEngine` and used Esprima for parsing:
+Nice, right?
+
+It even built and the tests passed. The original was called `JsLispEngine` and used Esprima for parsing:
 
 ```
 src/Asynkron.JsEngine/
@@ -46,11 +50,11 @@ src/Asynkron.JsEngine/
 └── context.md
 ```
 
-Cool. But I wanted more control. Esprima is nice but it's someone else's parser. If I'm gonna build an engine, I want to understand every piece of it.
+**But:** I wanted more control. Esprima is nice but it's someone else's parser. If I'm gonna build an engine, I want to understand every piece of it.
 
 ## The Rewrite
 
-So I rewrote it. Threw out Esprima, wrote my own lexer and parser. Changed the structure:
+So, I rewrote it. Threw out Esprima, wrote my own lexer and parser.
 
 | Codex Version | My Version |
 |---------------|------------|
@@ -76,14 +80,14 @@ Becomes an S-expression like this:
 (let x (+ 1 2))
 ```
 
-Which is just cons cells:
+Which is basically just cons cells:
 ```csharp
 Cons(Symbol("let"),
   Cons(Symbol("x"),
     Cons(Cons(Symbol("+"), Cons(1, Cons(2, Nil))), Nil)))
 ```
 
-And the evaluator? It's basically a Lisp `eval`:
+And the evaluator? It's basically just a Lisp `eval`:
 
 ```csharp
 public object Evaluate(object expr, Environment env)
@@ -116,7 +120,9 @@ Pattern match on the head symbol, dispatch to the right handler. Elegant.
 
 ## Control Flow via Exceptions
 
-This is either clever or stupid, depending on who you ask. I used exceptions for control flow:
+This is either clever or stupid, depending on who you ask.
+
+I used exceptions for control flow:
 
 ```csharp
 public class BreakSignal : Exception { }
@@ -129,7 +135,7 @@ public class ReturnSignal : Exception
 
 When you hit a `return` statement, throw a `ReturnSignal`. The function catches it and extracts the value. Same for `break` and `continue` in loops.
 
-Is it idiomatic C#? No. Does it work? Yes. Did I change it later? Also yes.
+Is it idiomatic C#? No. Does it work? Yes. Did I change it later? Also yes. :-)
 
 ## The Test Suite
 
@@ -150,8 +156,12 @@ Within hours of that "first" commit, the copilot-swe-agent started hammering out
 | #5 | Date, JSON objects |
 | #6-7 | CPS transformer (here we go...) |
 
-The foundation was solid. The Lisp idea was working. And I had no idea how complicated things were about to get.
+The foundation was solid. The Lisp idea was working.
+
+And I had no idea how complicated things were about to get.
 
 ---
 
 *Next: [Chapter 2: CPS for Async](Journey-02-CPS-Async) - Where I learn that async/await is not "just syntax sugar"*
+
+//Roger

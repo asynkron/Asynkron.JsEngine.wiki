@@ -24,9 +24,13 @@ Each `yield` pauses execution. Each `next()` resumes from where we left off.
 
 Unlike async functions (which return one Promise), generators can yield multiple values over time. This requires true suspension and resumption of execution state.
 
+So, how do you implement that in a tree-walking interpreter?
+
 ## My First Approach: Replay
 
-My initial idea was... not great. But it worked! (Sort of.)
+My initial idea was... not great.
+
+**But:** it worked! (Sort of.)
 
 The `YieldTracker` tracked how many yields we'd processed:
 
@@ -65,17 +69,17 @@ function* example() {
 
 Every `next()` re-runs from the top. "a" gets logged three times. "b" gets logged twice.
 
-I told you it wasn't great.
+I told you it wasn't great. :-)
 
 ## Why It Worked (Barely)
 
 For pure generators without side effects, replay was fine. The state machine correctly tracked which yield to stop at.
 
-But side effects? Disaster. API calls, DOM mutations, file writes - all would execute multiple times.
+**But:** side effects? Disaster. API calls, DOM mutations, file writes - all would execute multiple times.
 
 ## yield* Delegation
 
-Things got worse with `yield*`:
+OK, now things got worse with `yield*`:
 
 ```javascript
 function* inner() {
@@ -89,11 +93,15 @@ function* outer() {
 }
 ```
 
-`yield*` means "yield everything from this other iterator." Now we had nested generators, each with their own replay state. The environment restoration bugs were... fun.
+`yield*` basically means "yield everything from this other iterator."
+
+Now we had nested generators, each with their own replay state. The environment restoration bugs were... fun.
 
 ## The Breaking Point
 
-I knew replay was a hack. But fixing it meant fundamentally changing how generators worked. That meant IR.
+I knew replay was a hack. But fixing it meant fundamentally changing how generators worked.
+
+That meant IR.
 
 **December 24, 2025** - The commit that changed everything:
 
@@ -122,16 +130,20 @@ LABEL state_2:
 
 Each `next()` jumps to the right label and continues from there. No replay. O(1) resume.
 
-## Lessons Learned
+## Lessons
 
-1. **Replay is a trap** - It works until it doesn't, and then it really doesn't
+1. **Replay is a trap** - It works until it doesn't, and then it *really* doesn't
 2. **Side effects expose bad designs** - If your approach can't handle `console.log`, it's wrong
 3. **Sometimes you need to throw it away** - YieldTracker worked for months before we killed it
 4. **IR enables things AST can't** - True suspension needs explicit state
 
-The replay approach shipped. It passed tests. It was demonstrably wrong for real-world code. Sometimes "it works" isn't good enough.
+In short: the replay approach shipped. It passed tests. It was demonstrably wrong for real-world code.
+
+Sometimes "it works" isn't good enough.
 
 ---
 
 *Previous: [Chapter 2: CPS for Async](Journey-02-CPS-Async)*
-*Next: [Chapter 4: Test262](Journey-04-Test262) - 80,000 ways to be humbled*
+*Next: [Chapter 4: Test262](Journey-04-Test262) - 93,000 ways to be humbled*
+
+//Roger

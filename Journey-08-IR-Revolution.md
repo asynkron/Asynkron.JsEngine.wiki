@@ -4,7 +4,7 @@
 
 ## The Problem: Three Heads
 
-Remember the execution model situation? Let me paint the picture:
+OK, remember the execution model situation? Let me paint the picture:
 
 ```
 ┌───────────────────────────────────────────────────────┐
@@ -78,7 +78,7 @@ public record Yield() : Instruction;
 public record Await() : Instruction;
 ```
 
-`Yield` and `Await` are just instructions like any other. They save state and return control. No transformation, no replay, just execution.
+`Yield` and `Await` are basically just instructions like any other. They save state and return control. No transformation, no replay, just execution.
 
 ## The Emitters
 
@@ -171,7 +171,7 @@ The numbers speak for themselves.
 
 ## But How Do You Know?
 
-Here's the thing about performance claims: they're worthless without measurement.
+OK, here's the thing about performance claims: they're worthless without measurement.
 
 "IR is faster" - how do you know? "This optimization helps" - prove it.
 
@@ -179,7 +179,7 @@ I needed visibility. Not just for me - for my AI agents too. When an agent asks 
 
 ## Building the Profiler
 
-So I built one: [Asynkron.Profiler](https://github.com/asynkron/Asynkron.Profiler)
+So, I built one: [Asynkron.Profiler](https://github.com/asynkron/Asynkron.Profiler)
 
 A terminal-based profiler that shows:
 - CPU hotspots
@@ -238,7 +238,7 @@ Hot/cold path separation. Inline the common case. Make the slow path not inline 
 3. **Optimization** - Peephole, constant folding, etc.
 4. **JIT potential** - IR is one step from machine code
 
-We're not doing JIT yet. But we could. The architecture supports it.
+We're not doing JIT yet. **But:** we could. The architecture supports it.
 
 ## Lessons
 
@@ -247,9 +247,11 @@ We're not doing JIT yet. But we could. The architecture supports it.
 3. **Christmas Eve commits are valid** - If the code is ready, ship it
 4. **Replay was always wrong** - I knew it, shipped it anyway, fixed it later
 
-The IR revolution took weeks of work. It simplified everything that came after.
+In short: the IR revolution took weeks of work. It simplified everything that came after.
 
 ---
 
 *Previous: [Chapter 7: Async Remake](Journey-07-Async-Remake)*
 *Next: [Chapter 9: AST Quarantine](Journey-09-AST-Quarantine) - Sending the old code to live on a farm*
+
+//Roger

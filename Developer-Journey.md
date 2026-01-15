@@ -1,16 +1,24 @@
 # Developer Journey
 
-So I built a JavaScript engine. In C#. From scratch. Because... why not?
+I built a JavaScript engine. In C#. From scratch.
+
+So, why? Basically just wanted to see if I could.
 
 ## How It Started
 
-You know that feeling when you're looking at something and thinking "how hard can it be?" Yeah, that's basically my entire career. Akka.NET started as a weekend hack. Proto.Actor came from being annoyed at design decisions I made in Akka.NET. And this? This started with me typing three sentences into Codex:
+You know that feeling when you look at something and think "how hard can it be?"
+
+That's basically my entire career. Akka.NET started as a weekend hack. Proto.Actor came from being annoyed at design decisions I made in Akka.NET.
+
+And this? This started with three sentences typed into Codex:
 
 > *"I want to create a JS execution engine using C#. It will need a js parser/grammar. I want to represent the result of the parser as S-expressions / CDR/Cons. The execution engine can then treat the code similar to lisp."*
 
-**Parse JavaScript. Evaluate it like Lisp.** Simple, right?
+Parse JavaScript. Evaluate it like Lisp. Simple, right?
 
-Fast forward 2.5 months and 3,036 commits later... turns out JavaScript is complicated. Who knew? (Everyone. Everyone knew.)
+OK, fast forward 2.5 months and 3,036 commits later.
+
+Turns out JavaScript is complicated. Who knew? (Everyone. Everyone knew.)
 
 ## The Timeline
 
@@ -34,7 +42,7 @@ Jan 2026     "It actually works now"
 ## The Chapters
 
 ### The Beginning
-- **[Chapter 1: Genesis](Journey-01-Genesis)** - Three sentences, one Codex prompt, and suddenly I'm building a JavaScript engine
+- **[Chapter 1: Genesis](Journey-01-Genesis)** - Three sentences, one Codex prompt, suddenly I'm building a JavaScript engine
 
 ### Building the Runtime
 - **[Chapter 2: CPS for Async](Journey-02-CPS-Async)** - Continuation Passing Style, or "why is async so complicated"
@@ -54,7 +62,7 @@ Jan 2026     "It actually works now"
 - **[Chapter 10: Human Moments](Journey-10-Human-Moments)** - "works" commits and other signs of sanity loss
 
 ### The Meta Game
-- **[Chapter 11: Build What You Need](Journey-11-Tooling)** - If you need it, build it (the agentic era philosophy)
+- **[Chapter 11: Build What You Need](Journey-11-Tooling)** - If you need it, build it
 
 ## The Numbers
 
@@ -69,7 +77,7 @@ Jan 2026     "It actually works now"
 
 ## The Three-Headed Monster
 
-At one point, we had **three different execution models** running at the same time:
+At one point, we had *three* different execution models running at the same time:
 
 | Code Type | How It Ran |
 |-----------|------------|
@@ -77,7 +85,9 @@ At one point, we had **three different execution models** running at the same ti
 | Async functions | CPS transformation |
 | Generators | IR state machine |
 
-One script could touch all three. Debugging was... fun.
+One script could touch all three. Nice, right?
+
+**But:** debugging was basically impossible. Which model was running? Good luck figuring that out.
 
 ```javascript
 function sync() { return 1; }           // AST
@@ -85,13 +95,17 @@ async function getData() { await x; }   // CPS transformed
 function* gen() { yield 1; }            // IR state machine
 ```
 
-We eventually unified everything into IR. Much better. Should've done that from the start, but where's the adventure in that?
+So, we unified everything into IR. Much better.
+
+Should've done that from the start. But where's the adventure in that? :-)
 
 ## Why Though?
 
 People ask me why I build these things. Akka.NET, Proto.Actor, and now a JavaScript engine?
 
-Honestly? I just want to know if I can. There's something satisfying about taking a complex problem and wrestling it into submission. JavaScript engines are supposed to be hard. V8 took years and hundreds of engineers. SpiderMonkey is ancient and battle-tested.
+Honestly? I just want to know if I can.
+
+There's something satisfying about taking a complex problem and wrestling it into submission. JavaScript engines are supposed to be hard. V8 took years and hundreds of engineers. SpiderMonkey is ancient and battle-tested.
 
 And here I am with Codex and stubbornness, seeing how far we can push it.
 
@@ -99,4 +113,6 @@ Turns out? Pretty far.
 
 ---
 
-*This is my journey building a JavaScript engine. It's messy, it's honest, and there's probably a bug in there somewhere. Hope you like it :)*
+*This is my journey building a JavaScript engine. Messy, honest, and there's probably a bug in there somewhere.*
+
+//Roger

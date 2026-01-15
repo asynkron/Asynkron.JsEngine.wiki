@@ -24,7 +24,7 @@ Each tool was built because I needed it *right now*. Not hypothetically. Not "so
 
 ## The Agentic Difference
 
-Here's what's different about building with AI agents:
+OK, here's what's different about building with AI agents:
 
 ### Tools Need New Interfaces
 
@@ -48,13 +48,13 @@ Agents don't remember between sessions. Every session starts fresh.
 
 The solution: external memory. GitHub Issues. Searchable, persistent, accessible via CLI.
 
-It's not elegant. But elegant doesn't matter. Working matters.
+It's not elegant. **But:** elegant doesn't matter. Working matters.
 
 ## The Philosophy
 
 **If you need it, build it.**
 
-This isn't new advice. But the agentic era makes it more urgent:
+This isn't new advice. **But:** the agentic era makes it more urgent:
 
 - Agents hit walls faster (they try more things)
 - Agents can't "work around" missing tools (they lack human intuition)
@@ -89,7 +89,7 @@ I chose option 2. Four times.
 ### GitHub as Agent Memory
 **Problem:** Agents forget everything between sessions.
 **Solution:** `gh` CLI access, `AgentContext:` issue convention.
-**Time to build:** Hours (it's just a convention).
+**Time to build:** Hours (basically just a convention).
 **Value:** Persistent memory across sessions.
 
 ## The Meta-Lesson
@@ -109,6 +109,8 @@ Agentic development: hit a wall, build a tool, move faster.
 
 The second approach compounds. Each tool makes the next phase easier. The test runner enabled Test262. The profiler enabled IR optimization. QuickDup enabled cleanup. GitHub memory enabled continuity.
 
+Nice, right?
+
 ## The Question
 
 Next time you hit a wall, ask yourself:
@@ -117,9 +119,11 @@ Next time you hit a wall, ask yourself:
 
 If the answer is yes, build it. Don't wait. Don't hope. Build.
 
-How hard can it be?
+How hard can it be? :-)
 
 ---
 
 *Previous: [Chapter 10: Human Moments](Journey-10-Human-Moments)*
 *Return to: [Developer Journey](Developer-Journey) - Main page*
+
+//Roger
